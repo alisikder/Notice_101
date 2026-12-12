@@ -217,3 +217,44 @@ Requirements satisfied:
 - New mock records without stored values retain JSON defaults
 
 Commit: `feat: persist notice read state locally`
+
+---
+
+## Prompt 5 — Riverpod controller and rollback
+
+```
+Implement Phase 5 of ASSESSMENT_PLAN.md only. Build Riverpod providers and a testable controller for loading, refreshing, All/Unread filtering, expanded notice ID, derived unread count, optimistic mark-one-read, optimistic mark-all-read, rollback, and retry.
+
+For mark-one: snapshot previous state, update UI immediately, save, persist only on success, and restore the snapshot on failure. For mark-all: snapshot all affected flags, update all immediately, save, persist only on success, and restore the exact snapshot on failure. Prevent duplicate requests/double taps. Retry must repeat the failed operation. Keep UI widgets free of business logic and keep presentation independent of data-layer classes.
+
+Write controller tests for success, failure, rollback, retry, count changes, and duplicate calls. Do not implement the screen yet. Run code generation, tests, format, and analyze. Report actual command output and any unresolved edge cases.
+```
+
+**Phase 5 completed.**
+
+Note: `riverpod_annotation` codegen was not used due to Freezed 2.5.8 compatibility issues with Dart 3.13.7. Classic `StateNotifierProvider` is used instead, which satisfies the Riverpod requirement without codegen.
+
+Files changed:
+- `lib/main.dart` — initialize `SharedPreferences` eagerly, pass via `ProviderScope` overrides
+- `lib/features/notices/presentation/controllers/notice_controller.dart` — `NoticeState` (immutable), `NoticeStatus`, `PendingFailedAction`, `NoticeController` with load/refresh/filter/expand/mark-one/mark-all/rollback/retry
+- `lib/features/notices/presentation/providers/notice_providers.dart` — all Riverpod providers (debugFailureController, sharedPreferences, readStateStorage, mockNoticeApi, noticeRepository, noticeController)
+- `test/features/notices/presentation/controllers/notice_controller_test.dart` — 15 tests (load, failure, refresh, count, filter, expand, optimistic mark-one, rollback, double-tap, mark-all, rollback, retry)
+
+Gate results:
+- `flutter pub get` — succeeds
+- `dart format .` — formatted
+- `flutter analyze` — **No issues found**
+- `flutter test` — **All 56 tests passed**
+
+Requirements satisfied:
+- Immutable `NoticeState` with derived `visibleNotices`, `unreadCount`, `isAnySaving`
+- Initial load / refresh with loading→data/error transitions
+- All/Unread filtering
+- In-place expand/collapse
+- Optimistic mark-one-read with snapshot/rollback
+- Optimistic mark-all-read with full snapshot/rollback
+- Double-tap protection (per-notice saving guard)
+- Retry repeats the failed action
+- No widget owns business logic (all in controller)
+
+Commit: `feat: implement notice state and optimistic actions`

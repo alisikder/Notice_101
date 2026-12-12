@@ -1,5 +1,327 @@
-/// Controller for notices state and actions.
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:notice101/core/debug/debug_failure_controller.dart';
+import 'package:notice101/features/notices/domain/entities/notice.dart';
+import 'package:notice101/features/notices/domain/entities/notice_failure.dart';
+import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
+import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
+
+/// Immutable screen state.
 ///
-/// Real implementation with optimistic save/rollback is added in Phase 5.
-// ignore: unused_element
-class NoticeController {}
+/// All derived values are computed from the canonical fields; there are no
+/// competing sources of truth for read flags.
+class NoticeState {
+  const NoticeState({
+    this.notices = const <Notice>[],
+    this.selectedFilter = NoticeFilter.all,
+    this.expandedNoticeId,
+    this.status = NoticeStatus.initial,
+    this.loadError,
+    this.savingNoticeIds = const <String>{},
+    this.isSavingAll = false,
+    this.pendingFailedAction,
+    this.isRefreshing = false,
+  });
+
+  final List<Notice> notices;
+  final NoticeFilter selectedFilter;
+  final String? expandedNoticeId;
+  final NoticeStatus status;
+  final NoticeFailure? loadError;
+  final Set<String> savingNoticeIds;
+  final bool isSavingAll;
+  final PendingFailedAction? pendingFailedAction;
+  final bool isRefreshing;
+
+  /// Notices visible after applying the current filter.
+  List<Notice> get visibleNotices {
+    final filtered = selectedFilter == NoticeFilter.unread
+        ? notices.where((n) => !n.isRead).toList()
+        : notices;
+    return List<Notice>.unmodifiable(filtered);
+  }
+
+  /// Unread count derived from ALL canonical notices (not just filtered).
+  int get unreadCount => notices.where((n) => !n.isRead).length;
+
+  /// Whether any save operation is in progress.
+  bool get isAnySaving => savingNoticeIds.isNotEmpty || isSavingAll;
+
+  NoticeState copyWith({
+    List<Notice>? notices,
+    NoticeFilter? selectedFilter,
+    String? expandedNoticeId,
+    NoticeStatus? status,
+    NoticeFailure? loadError,
+    Set<String>? savingNoticeIds,
+    bool? isSavingAll,
+    PendingFailedAction? pendingFailedAction,
+    bool? isRefreshing,
+    bool clearError = false,
+    bool clearPending = false,
+  }) {
+    return NoticeState(
+      notices: notices ?? this.notices,
+      selectedFilter: selectedFilter ?? this.selectedFilter,
+      expandedNoticeId: expandedNoticeId ?? this.expandedNoticeId,
+      status: status ?? this.status,
+      loadError: clearError ? null : (loadError ?? this.loadError),
+      savingNoticeIds: savingNoticeIds ?? this.savingNoticeIds,
+      isSavingAll: isSavingAll ?? this.isSavingAll,
+      pendingFailedAction: clearPending
+          ? null
+          : (pendingFailedAction ?? this.pendingFailedAction),
+      isRefreshing: isRefreshing ?? this.isRefreshing,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! NoticeState || runtimeType != other.runtimeType) return false;
+    if (notices.length != other.notices.length) return false;
+    for (int i = 0; i < notices.length; i++) {
+      if (notices[i] != other.notices[i]) return false;
+    }
+    return selectedFilter == other.selectedFilter &&
+        expandedNoticeId == other.expandedNoticeId &&
+        status == other.status &&
+        loadError == other.loadError &&
+        savingNoticeIds.length == other.savingNoticeIds.length &&
+        savingNoticeIds.every(other.savingNoticeIds.contains) &&
+        isSavingAll == other.isSavingAll &&
+        pendingFailedAction == other.pendingFailedAction &&
+        isRefreshing == other.isRefreshing;
+  }
+
+  @override
+  int get hashCode =>
+      notices.hashCode ^
+      selectedFilter.hashCode ^
+      expandedNoticeId.hashCode ^
+      status.hashCode ^
+      loadError.hashCode ^
+      savingNoticeIds.hashCode ^
+      isSavingAll.hashCode ^
+      pendingFailedAction.hashCode ^
+      isRefreshing.hashCode;
+}
+
+/// Status of the screen's loading lifecycle.
+enum NoticeStatus { initial, loading, data, empty, error }
+
+/// Describes a failed action that can be retried.
+class PendingFailedAction {
+  const PendingFailedAction({required this.type, required this.targetId});
+
+  /// Either 'markOne' or 'markAll'.
+  final String type;
+
+  /// The notice ID involved (null for markAll).
+  final String? targetId;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PendingFailedAction &&
+          runtimeType == other.runtimeType &&
+          type == other.type &&
+          targetId == other.targetId;
+
+  @override
+  int get hashCode => type.hashCode ^ targetId.hashCode;
+}
+
+/// Controller for all notices state and actions.
+///
+/// Business logic lives here, never in widgets. All state transitions are
+/// immutable and predictable.
+class NoticeController extends StateNotifier<NoticeState> {
+  NoticeController(this.repository, this.debugFailureController)
+    : super(const NoticeState(status: NoticeStatus.initial));
+
+  final NoticeRepository repository;
+  final DebugFailureController debugFailureController;
+
+  /// Whether a mark-one read is in progress for the given notice ID.
+  bool _isSavingOne(String id) => state.savingNoticeIds.contains(id);
+
+  // ------------------------------------------------------------------
+  // Initial load / refresh
+  // ------------------------------------------------------------------
+
+  Future<void> load({bool isRefreshing = false}) async {
+    if (state.status == NoticeStatus.loading && !isRefreshing) return;
+
+    state = state.copyWith(
+      status: NoticeStatus.loading,
+      isRefreshing: isRefreshing,
+      clearError: true,
+      clearPending: true,
+    );
+
+    final result = await repository.getNotices();
+
+    if (result is NoticeSuccess<List<Notice>>) {
+      state = state.copyWith(
+        notices: List<Notice>.unmodifiable(result.data),
+        status: NoticeStatus.data,
+        loadError: null,
+        isRefreshing: false,
+      );
+    } else {
+      final error = (result as NoticeError<List<Notice>>).failure;
+      state = state.copyWith(
+        status: NoticeStatus.error,
+        loadError: error,
+        isRefreshing: false,
+      );
+    }
+  }
+
+  Future<void> refresh() async {
+    await load(isRefreshing: true);
+  }
+
+  // ------------------------------------------------------------------
+  // Filter
+  // ------------------------------------------------------------------
+
+  void setFilter(NoticeFilter filter) {
+    if (state.selectedFilter == filter) return;
+    state = state.copyWith(selectedFilter: filter);
+  }
+
+  // ------------------------------------------------------------------
+  // Expand / collapse in place
+  // ------------------------------------------------------------------
+
+  void toggleExpand(String noticeId) {
+    final isCollapsing = state.expandedNoticeId == noticeId;
+    state = NoticeState(
+      notices: state.notices,
+      selectedFilter: state.selectedFilter,
+      expandedNoticeId: isCollapsing ? null : noticeId,
+      status: state.status,
+      loadError: state.loadError,
+      savingNoticeIds: state.savingNoticeIds,
+      isSavingAll: state.isSavingAll,
+      pendingFailedAction: state.pendingFailedAction,
+      isRefreshing: state.isRefreshing,
+    );
+  }
+
+  // ------------------------------------------------------------------
+  // Optimistic mark-one-read
+  // ------------------------------------------------------------------
+
+  Future<void> markNoticeRead(String noticeId) async {
+    // Ignore if already saving (double-tap protection).
+    if (_isSavingOne(noticeId)) return;
+    // Ignore if already read.
+    final notice = state.notices.firstWhere(
+      (n) => n.id == noticeId,
+      orElse: () => throw StateError('Notice $noticeId not found'),
+    );
+    if (notice.isRead) return;
+
+    // Snapshot previous state.
+    final previousNotices = List<Notice>.from(state.notices);
+
+    // Optimistic update: mark read immediately.
+    state = state.copyWith(
+      notices: state.notices.map((n) {
+        if (n.id == noticeId) {
+          return n.copyWith(isRead: true);
+        }
+        return n;
+      }).toList(),
+      savingNoticeIds: {...state.savingNoticeIds, noticeId},
+      expandedNoticeId: noticeId,
+      clearError: true,
+      clearPending: true,
+    );
+
+    final result = await repository.markNoticeRead(noticeId);
+
+    // Remove from saving set regardless of outcome.
+    state = state.copyWith(
+      savingNoticeIds: state.savingNoticeIds..remove(noticeId),
+    );
+
+    if (result is NoticeSuccess<void>) {
+      // Persist already handled by repository (storage.markRead).
+      state = state.copyWith(clearPending: true);
+    } else {
+      // Rollback: restore previous state.
+      final error = (result as NoticeError<void>).failure;
+      state = state.copyWith(
+        notices: previousNotices,
+        loadError: error,
+        pendingFailedAction: PendingFailedAction(
+          type: 'markOne',
+          targetId: noticeId,
+        ),
+        clearError: false,
+      );
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Optimistic mark-all-read
+  // ------------------------------------------------------------------
+
+  Future<void> markAllNoticesRead() async {
+    // Ignore if another mark-all is running.
+    if (state.isSavingAll) return;
+
+    final unreadNotices = state.notices.where((n) => !n.isRead).toList();
+    if (unreadNotices.isEmpty) return;
+
+    // Snapshot all affected flags.
+    final previousNotices = List<Notice>.from(state.notices);
+
+    // Optimistic update: mark all read immediately.
+    state = state.copyWith(
+      notices: state.notices.map((n) => n.copyWith(isRead: true)).toList(),
+      isSavingAll: true,
+      expandedNoticeId: null,
+      clearError: true,
+      clearPending: true,
+    );
+
+    final result = await repository.markAllNoticesRead();
+
+    state = state.copyWith(isSavingAll: false);
+
+    if (result is NoticeSuccess<void>) {
+      state = state.copyWith(clearPending: true);
+    } else {
+      // Rollback: restore exact previous read flags.
+      final error = (result as NoticeError<void>).failure;
+      state = state.copyWith(
+        notices: previousNotices,
+        loadError: error,
+        pendingFailedAction: PendingFailedAction(
+          type: 'markAll',
+          targetId: null,
+        ),
+        clearError: false,
+      );
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Retry
+  // ------------------------------------------------------------------
+
+  Future<void> retry() async {
+    final pending = state.pendingFailedAction;
+    if (pending == null) return;
+
+    if (pending.type == 'markOne' && pending.targetId != null) {
+      await markNoticeRead(pending.targetId!);
+    } else if (pending.type == 'markAll') {
+      await markAllNoticesRead();
+    }
+  }
+}
