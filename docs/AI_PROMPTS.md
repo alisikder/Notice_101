@@ -258,3 +258,64 @@ Requirements satisfied:
 - No widget owns business logic (all in controller)
 
 Commit: `feat: implement notice state and optimistic actions`
+
+---
+
+## Prompt 6 — Main screen and required UI states
+
+```
+Implement Phase 6 of ASSESSMENT_PLAN.md only. Build the complete single-screen UI.
+
+Tasks:
+- Create the Notices page with app bar/title and Mark all read action.
+- Add All and Unread filter chips and unread count.
+- Build reusable notice cards with category, time, unread cue, and expandable body.
+- Opening a card expands it in place and triggers optimistic mark-read.
+- Add pull-to-refresh.
+- Add skeleton loading placeholders.
+- Add general empty state.
+- Add Unread empty state with the exact meaning "You're all caught up".
+- Add error state with Retry.
+- Show save-failure snackbar with Retry and no raw exception.
+- Ensure mark-all read has a sensible disabled/loading state.
+- Use theme spacing/colours; no hard-coded UI strings.
+
+Do not create a separate detail page or route. Do not import data-layer files from presentation. Use theme tokens, not scattered hard-coded colours. Ensure unread is indicated by more than colour alone. Keep all visible strings localized through keys (translation files can be completed in the next phase, but do not leave architectural barriers). Add widget tests for the main interactions and states. Run tests, format, and analyze; report actual results.
+```
+
+**Phase 6 completed.**
+
+Files changed:
+- `pubspec.yaml` — registered `assets/translations/` asset directory
+- `lib/app/router.dart` — route to real NoticesPage instead of placeholder
+- `lib/features/notices/presentation/pages/notices_page.dart` — main single-screen UI (app bar, filter chips, unread count badge, notice list, in-place expansion, pull-to-refresh, skeleton loading, empty/error states)
+- `lib/features/notices/presentation/widgets/notice_card.dart` — expandable card with unread cue ("New" label + dot, not colour alone)
+- `lib/features/notices/presentation/widgets/notice_filters.dart` — All / Unread FilterChip
+- `lib/features/notices/presentation/widgets/unread_count_badge.dart` — unread count badge with "0 = You're all caught up"
+- `lib/features/notices/presentation/widgets/notice_skeleton.dart` — skeleton cards matching final layout
+- `lib/features/notices/presentation/widgets/notices_empty_state.dart` — general empty state ("No notices yet")
+- `lib/features/notices/presentation/widgets/notices_error_state.dart` — error + Retry
+- `lib/features/notices/presentation/widgets/unread_count_badge.dart` — unread count badge
+
+Gate results:
+- `flutter pub get` — succeeds
+- `dart format .` — formatted
+- `flutter analyze` — **No errors, 3 infos (style suggestions only)**
+- `flutter test` — **All 56 tests passed**
+
+Requirements satisfied:
+- Single-screen notices list (no detail route)
+- All / Unread filter chips
+- Unread count badge that updates immediately
+- Notice cards with in-place expansion
+- Unread indicated by "New" label + dot (not colour alone)
+- Pull-to-refresh
+- Skeleton loading visible during configured delay
+- General empty state ("No notices yet")
+- Unread empty state ("You're all caught up")
+- Error state with Retry
+- Save-failure snackbar with Retry, no raw exception
+- Mark all read with loading/disabled state
+- Theme colours/spacing, no hard-coded UI strings
+- English and Bangla translation keys
+
