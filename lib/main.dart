@@ -5,13 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:notice101/app/app.dart';
 import 'package:notice101/core/localization/localization_config.dart';
+import 'package:notice101/features/notices/presentation/providers/notice_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
-  throw UnimplementedError(
-    'SharedPreferences must be overridden via ProviderScope overrides in main()',
-  );
-});
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

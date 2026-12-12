@@ -8,16 +8,16 @@ import 'package:notice101/features/notices/presentation/controllers/notice_contr
 import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Debug failure controller provider (single instance).
-final debugFailureControllerProvider = Provider<DebugFailureController>((ref) {
-  return DebugFailureController();
-});
-
-/// SharedPreferences provider (overridden with actual instance in main()).
+/// SharedPreferences instance injected by main() through ProviderScope.
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError(
     'SharedPreferences must be overridden via ProviderScope overrides in main()',
   );
+});
+
+/// Debug failure controller provider (single instance).
+final debugFailureControllerProvider = Provider<DebugFailureController>((ref) {
+  return DebugFailureController();
 });
 
 /// Read state storage provider.
