@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:notice101/app/app.dart';
 import 'package:notice101/app/theme/app_spacing.dart';
 import 'package:notice101/features/notices/presentation/controllers/notice_controller.dart';
 import 'package:notice101/features/notices/presentation/providers/notice_providers.dart';
@@ -9,21 +10,54 @@ import 'package:notice101/features/notices/presentation/widgets/notice_skeleton.
 import 'package:notice101/features/notices/presentation/widgets/notices_empty_state.dart';
 import 'package:notice101/features/notices/presentation/widgets/notices_error_state.dart';
 import 'package:notice101/features/notices/presentation/widgets/unread_count_badge.dart';
+import 'package:notice101/features/notices/presentation/widgets/notice_card.dart';
 
 /// Single-screen notices page.
 ///
 /// No detail route exists — notices expand in place on this same screen.
-class NoticesPage extends ConsumerWidget {
+class NoticesPage extends ConsumerStatefulWidget {
   const NoticesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NoticesPage> createState() => _NoticesPageState();
+}
+
+class _NoticesPageState extends ConsumerState<NoticesPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(noticeControllerProvider.notifier).load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(noticeControllerProvider);
     final notifier = ref.read(noticeControllerProvider.notifier);
 
+    ref.listen(noticeControllerProvider, (previous, next) {
+      if (next.pendingFailedAction != null &&
+          previous?.pendingFailedAction != next.pendingFailedAction) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(context.tr('save_failed')),
+            action: SnackBarAction(
+              label: context.tr('retry_save'),
+              onPressed: notifier.retry,
+            ),
+          ),
+        );
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.tr('app_title')),
+        title: GestureDetector(
+          onLongPress: () => _showDebugDialog(context, ref),
+          child: Text(context.tr('app_title')),
+        ),
         centerTitle: false,
         actions: [
           // Mark all read — disabled when nothing is unread or saving all.
@@ -51,7 +85,9 @@ class NoticesPage extends ConsumerWidget {
             ),
             tooltip: context.tr('theme'),
             onPressed: () {
-              // Toggle theme mode.
+              final current = ref.read(themeModeProvider);
+              ref.read(themeModeProvider.notifier).state =
+                  current == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
             },
           ),
         ],
@@ -86,6 +122,50 @@ class NoticesPage extends ConsumerWidget {
         }
         return _NoticesListView(state: state, notifier: notifier);
     }
+  }
+
+  void _showDebugDialog(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Assessment debug controls'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: const Text('Fail next load once'),
+              onTap: () {
+                ref.read(debugFailureControllerProvider).enableFailNextLoad();
+                Navigator.pop(dialogContext);
+              },
+            ),
+            ListTile(
+              title: const Text('Fail next save once'),
+              onTap: () {
+                ref.read(debugFailureControllerProvider).enableFailNextSave();
+                Navigator.pop(dialogContext);
+              },
+            ),
+            ListTile(
+              title: const Text('Reload with 5-second delay'),
+              onTap: () {
+                Navigator.pop(dialogContext);
+                ref.read(noticeControllerProvider.notifier).refresh();
+              },
+            ),
+            ListTile(
+              title: const Text('Show empty state'),
+              onTap: () {
+                Navigator.pop(dialogContext);
+                ref
+                    .read(noticeControllerProvider.notifier)
+                    .setEmptyForVerification();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _showLanguageDialog(BuildContext context) {
@@ -128,14 +208,14 @@ class _LoadingView extends ConsumerWidget {
     return ListView.builder(
       padding: const EdgeInsets.all(AppSpacing.pagePadding),
       itemCount: 6,
-      itemBuilder: (_, __) => const NoticeSkeleton(),
+      itemBuilder: (_, _) => const NoticeSkeleton(),
     );
   }
 }
 
 /// The notices list view.
 class _NoticesListView extends ConsumerWidget {
-  _NoticesListView({required this.state, required this.notifier});
+  const _NoticesListView({required this.state, required this.notifier});
 
   final NoticeState state;
   final NoticeController notifier;
@@ -176,7 +256,23 @@ class _NoticesListView extends ConsumerWidget {
               horizontal: AppSpacing.pagePadding,
             ),
             itemCount: visible.length,
-            itemBuilder: (_, __) => const NoticeSkeleton(),
+            itemBuilder: (context, index) {
+              final notice = visible[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
+                child: NoticeCard(
+                  notice: notice,
+                  isExpanded: state.expandedNoticeId == notice.id,
+                  onTap: () {
+                    notifier.toggleExpand(notice.id);
+                    if (!notice.isRead) {
+                      notifier.markNoticeRead(notice.id);
+                    }
+                  },
+                  onMarkRead: () => notifier.markNoticeRead(notice.id),
+                ),
+              );
+            },
           ),
         ),
       ],

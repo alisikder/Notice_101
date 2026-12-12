@@ -182,6 +182,17 @@ class NoticeController extends StateNotifier<NoticeState> {
     await load(isRefreshing: true);
   }
 
+  /// Sets a deterministic empty state for assessment verification.
+  void setEmptyForVerification() {
+    state = state.copyWith(
+      notices: const <Notice>[],
+      status: NoticeStatus.empty,
+      isRefreshing: false,
+      clearError: true,
+      clearPending: true,
+    );
+  }
+
   // ------------------------------------------------------------------
   // Filter
   // ------------------------------------------------------------------

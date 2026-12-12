@@ -30,7 +30,7 @@ final readStateStorageProvider = Provider<ReadStateStorage>((ref) {
 final mockNoticeApiProvider = Provider<MockNoticeApi>((ref) {
   final failureController = ref.watch(debugFailureControllerProvider);
   return MockNoticeApi(
-    delay: const Duration(seconds: 0),
+    delay: const Duration(seconds: 5),
     failureController: failureController,
   );
 });
