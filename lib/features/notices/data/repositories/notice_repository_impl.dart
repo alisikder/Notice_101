@@ -3,16 +3,15 @@ import 'package:notice101/features/notices/domain/entities/notice.dart';
 import 'package:notice101/features/notices/domain/entities/notice_failure.dart';
 import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
 import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
-import 'package:notice101/core/storage/read_state_storage.dart';
 
-/// Repository implementation backed by the mock API and local storage.
+/// Repository implementation backed by the mock API.
 ///
-/// Real behaviour is added in Phases 3 and 4.
+/// Local storage persistence is added in Phase 4. This phase delegates
+/// directly to the mock API, wrapping results in [NoticeResult].
 class NoticeRepositoryImpl implements NoticeRepository {
-  NoticeRepositoryImpl(this.api, this.storage);
+  NoticeRepositoryImpl(this.api);
 
   final MockNoticeApi api;
-  final ReadStateStorage storage;
   NoticeFilter _selectedFilter = NoticeFilter.all;
 
   @override
@@ -20,6 +19,8 @@ class NoticeRepositoryImpl implements NoticeRepository {
     try {
       final dtos = await api.fetchAll();
       return NoticeSuccess(dtos.map((dto) => dto.toDomain()).toList());
+    } on LoadApiException {
+      return const NoticeError(LoadFailure());
     } catch (_) {
       return const NoticeError(LoadFailure());
     }
@@ -30,6 +31,8 @@ class NoticeRepositoryImpl implements NoticeRepository {
     try {
       final dtos = await api.fetchUnread();
       return NoticeSuccess(dtos.map((dto) => dto.toDomain()).toList());
+    } on LoadApiException {
+      return const NoticeError(LoadFailure());
     } catch (_) {
       return const NoticeError(LoadFailure());
     }
@@ -40,6 +43,8 @@ class NoticeRepositoryImpl implements NoticeRepository {
     try {
       await api.markRead(noticeId);
       return const NoticeSuccess(null);
+    } on SaveApiException {
+      return const NoticeError(SaveFailure());
     } catch (_) {
       return const NoticeError(SaveFailure());
     }
@@ -50,6 +55,8 @@ class NoticeRepositoryImpl implements NoticeRepository {
     try {
       await api.markAllRead();
       return const NoticeSuccess(null);
+    } on SaveApiException {
+      return const NoticeError(SaveFailure());
     } catch (_) {
       return const NoticeError(SaveFailure());
     }

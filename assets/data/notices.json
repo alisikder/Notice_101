@@ -1,0 +1,124 @@
+{
+  "notices": [
+    {
+      "id": "n_001",
+      "category": "classes",
+      "title_en": "Class rescheduled",
+      "title_bn": "ক্লাস সময় পরিবর্তিত",
+      "body_en": "Tomorrow's Math class moves from 4 PM to 5 PM.",
+      "body_bn": "আগামীর গণিত ক্লাস ৪টার বদলে ৫টায় হবে।",
+      "published_at": "09:45:00",
+      "is_read": false
+    },
+    {
+      "id": "n_002",
+      "category": "general",
+      "title_en": "Holiday notice",
+      "title_bn": "ছুটির বিজ্ঞপ্তি",
+      "body_en": "Classes will be off on Monday for the national holiday.",
+      "body_bn": "জাতীয় ছুটির কারণে সোমবার ক্লাস বন্ধ থাকবে।",
+      "published_at": "11:59:59",
+      "is_read": true
+    },
+    {
+      "id": "n_003",
+      "category": "exams",
+      "title_en": "Exam reminder",
+      "title_bn": "পরীক্ষার অনুস্মারক",
+      "body_en": "Model Test 2 starts tomorrow at 10 AM. Be ready 10 minutes early.",
+      "body_bn": "মডেল টেস্ট ২ আগামীকাল সকাল ১০টায় শুরু হবে। ১০ মিনিট আগে প্রস্তুত থাকুন।",
+      "published_at": "16:00:01",
+      "is_read": false
+    },
+    {
+      "id": "n_004",
+      "category": "general",
+      "title_en": "App update available",
+      "title_bn": "অ্যাপের নতুন সংস্করণ এসেছে",
+      "body_en": "Update the app to get the latest fixes and features.",
+      "body_bn": "নতুন সমাধান এবং ফিচার পেতে অ্যাপ আপডেট করুন।",
+      "published_at": "17:30:00",
+      "is_read": true
+    },
+    {
+      "id": "n_005",
+      "category": "classes",
+      "title_en": "Live class recording available",
+      "title_bn": "লাইভ ক্লাস রেকর্ডিং পাওয়া যাবে",
+      "body_en": "Yesterday's English class recording is now available.",
+      "body_bn": "গতকালের ইংরেজি ক্লাস রেকর্ডিং এখন পাওয়া যাবে।",
+      "published_at": "19:00:00",
+      "is_read": true
+    },
+    {
+      "id": "n_006",
+      "category": "exams",
+      "title_en": "Final exam schedule",
+      "title_bn": "ফাইনাল পরীক্ষার রুটিন",
+      "body_en": "Final exams begin on May 15. Check the notice board for room assignments.",
+      "body_bn": "ফাইনাল পরীক্ষা ১৫ মে থেকে শুরু হবে। কক্ষ বंटনের জন্য নোটিস বোর্ড দেখুন।",
+      "published_at": "10:15:00",
+      "is_read": false
+    },
+    {
+      "id": "n_007",
+      "category": "general",
+      "title_en": "Library hours extended",
+      "title_bn": "লাইব্রেরির সময় বর্ধিত",
+      "body_en": "The library will now stay open until 10 PM on weekdays.",
+      "body_bn": "কার্যদিবসের পক্ষে লাইব্রেরি রাত ১০টায় পর্যন্ত খোলা থাকবে।",
+      "published_at": "14:20:00",
+      "is_read": false
+    },
+    {
+      "id": "n_008",
+      "category": "classes",
+      "title_en": "Science lab cancelled",
+      "title_bn": "বিজ্ঞান ল্যাব বাতিল",
+      "body_en": "This week's Physics lab session is cancelled due to maintenance.",
+      "body_bn": "এই সপ্তাহের পদার্থবিজ্ঞান ল্যাব সেশন রক্ষণাবেক্ষণে বাতিল করা হয়েছে।",
+      "published_at": "08:30:00",
+      "is_read": true
+    },
+    {
+      "id": "n_009",
+      "category": "exams",
+      "title_en": "Result published",
+      "title_bn": "ফলপ্রকাশ",
+      "body_en": "Mid-term results are now available on the student portal.",
+      "body_bn": "মধ্যপരীক্ষার ফলাফল এখন শিক্ষার্থী পোর্টালে উপলব্ধ।",
+      "published_at": "20:00:00",
+      "is_read": false
+    },
+    {
+      "id": "n_010",
+      "category": "general",
+      "title_en": "Campus event",
+      "title_bn": "ক্যাম্পাস ইভেন্ট",
+      "body_en": "Annual cultural fest will be held next Friday at the auditorium.",
+      "body_bn": "বার্ষিক সাংস্কৃতিক উৎসব আগামী শুক্রবার অডিটোরিয়ামে অনুষ্ঠিত হবে।",
+      "published_at": "12:00:00",
+      "is_read": true
+    },
+    {
+      "id": "n_011",
+      "category": "classes",
+      "title_en": "Guest lecture",
+      "title_bn": "অতিথি ব্যাখ্যান",
+      "body_en": "Professor Ahmed will speak on AI in education this Thursday.",
+      "body_bn": "অধ্যাপক আহমেদ এই বৃহস্পতিবার শিক্ষায় কৃত্রিম বুদ্ধিমত্তা বিষয়ে বক্তব্য রাখবেন।",
+      "published_at": "15:45:00",
+      "is_read": false
+    },
+    {
+      "id": "n_012",
+      "category": "exams",
+      "title_en": "Admit card download",
+      "title_bn": "অনুমতিপত্র ডাউনলোড",
+      "body_en": "Final exam admit cards are available for download from the portal.",
+      "body_bn": "ফাইনাল পরীক্ষার অনুমতিপত্র পোর্টাল থেকে ডাউনলোড করা যাবে।",
+      "published_at": "18:10:00",
+      "is_read": true
+    }
+  ]
+}

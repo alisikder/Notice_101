@@ -142,3 +142,43 @@ Requirements satisfied:
 - Tests cover read/unread mapping and malformed data
 
 Commit: `feat: define notice domain and repository contracts`
+
+---
+
+## Prompt 3 — Twelve mock notices and fake API
+
+```
+Implement Phase 3 of ASSESSMENT_PLAN.md only. Create the local JSON asset with exactly 12 fictional notices. Preserve the five sample records and their meaning from page 4 of the assessment brief; correct only obvious PDF line-break artefacts. Add seven fictional records. Every record must contain unique id, category, title_en, title_bn, body_en, body_bn, published_at, and is_read. Include classes, general, and exams categories, and a mixture of read/unread records.
+
+Implement an injectable deterministic mock API with fetch-all, fetch-unread, mark-one-read, and mark-all-read operations. Include configurable delay and one-shot fail-next-load and fail-next-save controls. Failure must be deterministic and consumed once, never random. Keep read flags in mock API memory. Register the asset. Add data/repository tests.
+
+Do not build UI. Run tests, code generation if needed, format, and analyze. Report proof that there are exactly 12 unique valid records and that each failure flag is consumed once.
+```
+
+**Phase 3 completed.**
+
+Files changed:
+- `assets/data/notices.json` — 12 notices (5 from brief + 7 fictional), bilingual EN/BN, categories classes/general/exams, mixed read/unread
+- `pubspec.yaml` — registered `assets/data/notices.json` asset
+- `lib/features/notices/data/datasources/mock_notice_api.dart` — concrete MockNoticeApi with configurable delay, in-memory read flags, one-shot failNextLoad/failNextSave, all four endpoint methods
+- `lib/features/notices/data/repositories/notice_repository_impl.dart` — delegates to mock API, wraps results in NoticeResult, catches LoadApiException/SaveApiException
+- `test/features/notices/data/datasources/mock_notice_api_test.dart` — 12 tests (12 records, unique IDs, required fields, both languages, categories, read/unread mix, unread filter, markRead, markAllRead, failNextLoad/failNextSave, delay)
+- `test/features/notices/data/repositories/notice_repository_impl_test.dart` — 7 tests (getNotices success, getUnreadNotices, markNoticeRead, markAllNoticesRead, load failure, save failure, filter)
+
+Gate results:
+- `flutter pub get` — succeeds
+- `dart format .` — formatted
+- `flutter analyze` — **No issues found**
+- `flutter test` — **All 39 tests passed**
+
+Requirements satisfied:
+- Exactly 12 valid records with unique IDs
+- Every record has all required fields (id, category, title_en, title_bn, body_en, body_bn, published_at, is_read)
+- Both language fields non-empty
+- Categories: classes, general, exams
+- Mix of read/unread records
+- All four API operations (fetchAll, fetchUnread, markRead, markAllRead)
+- Deterministic one-shot failure flags (consumed once, then reset)
+- Configurable delay (0 for tests, 5s for verification)
+
+Commit: `feat: add deterministic mock notices API`
