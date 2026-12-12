@@ -1,0 +1,27 @@
+import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:notice101/app/router.dart';
+import 'package:notice101/app/theme/app_theme.dart';
+
+/// Application root widget.
+///
+/// Bootstraps [ProviderScope], [EasyLocalization], go_router theming and
+/// light/dark themes. The router hosts a single notices route.
+class Notice101App extends ConsumerWidget {
+  const Notice101App({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      title: 'Notice 101',
+      routerConfig: router,
+      localizationsDelegates: context.localizationDelegates,
+      supportedLocales: context.supportedLocales,
+      locale: context.locale,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: ThemeMode.system,
+    );
+  }
+}

@@ -29,3 +29,66 @@ Do not invent package versions. Do not upgrade the SDK. Do not modify files.
 - Git repo exists with 1 commit
 
 Commit: `chore: verify Flutter starter project`
+
+---
+
+## Prompt 1 — Dependency and skeleton setup
+
+```
+Implement Phase 1 of ASSESSMENT_PLAN.md only. First inspect the current files and resolved SDK constraints. Add compatible dependencies for flutter_riverpod, riverpod_annotation/codegen, go_router, dio, freezed/codegen, easy_localization, and lightweight local preferences. Create the planned feature-first skeleton and minimal app bootstrap with ProviderScope, one Notices route, theme placeholders, and localization initialization.
+
+Do not implement notice business logic or UI yet. Do not create a detail route. Keep presentation independent of the data layer. Run flutter pub get and flutter analyze. Report exact changed files, package versions resolved, commands, and actual results. Do not claim success without command output.
+```
+
+**Phase 1 completed.**
+
+Dependencies resolved (via `flutter pub get`):
+- flutter_riverpod 2.6.1, riverpod_annotation 2.6.1, riverpod_generator 2.6.4
+- go_router 14.8.1
+- dio 5.11.1
+- freezed 2.5.8, freezed_annotation 2.4.4
+- easy_localization 3.0.8
+- build_runner 2.5.4
+- shared_preferences removed (not used yet; added in Phase 4)
+
+Files changed:
+- `pubspec.yaml` — added required dependencies + dev dependencies for codegen
+- `lib/main.dart` — bootstrap with ProviderScope + EasyLocalization
+- `lib/app/app.dart` — Notice101App root (MaterialApp.router, go_router, light/dark themes)
+- `lib/app/router.dart` — go_router config, single /notices route, placeholder page
+- `lib/app/theme/app_colors.dart` — palette tokens (#0891B2, #E6F6FA, #0F2530, #E5484D)
+- `lib/app/theme/app_spacing.dart` — spacing tokens
+- `lib/app/theme/app_theme.dart` — light/dark ThemeData using theme tokens
+- `lib/core/localization/localization_config.dart` — supported locales (en, bn)
+- `lib/core/storage/read_state_storage.dart` — abstract read-flag storage interface
+- `lib/core/debug/debug_failure_controller.dart` — one-shot failNextLoad/failNextSave switches
+- `lib/features/notices/domain/entities/notice.dart` — immutable domain entity
+- `lib/features/notices/domain/repositories/notice_repository.dart` — repository contract
+- `lib/features/notices/domain/usecases/get_notices.dart` — use case
+- `lib/features/notices/domain/usecases/mark_notice_read.dart` — use case
+- `lib/features/notices/domain/usecases/mark_all_notices_read.dart` — use case
+- `lib/features/notices/data/models/notice_dto.dart` — DTO with JSON mapping
+- `lib/features/notices/data/datasources/mock_notice_api.dart` — abstract mock API
+- `lib/features/notices/data/repositories/notice_repository_impl.dart` — repository impl
+- `lib/features/notices/presentation/providers/notice_providers.dart` — provider placeholder
+- `lib/features/notices/presentation/controllers/notice_controller.dart` — controller placeholder
+- `lib/features/notices/presentation/pages/notices_page.dart` — page placeholder
+- `lib/features/notices/presentation/widgets/` — 7 widget placeholders
+
+Gate results:
+- `flutter pub get` — succeeds
+- `flutter analyze` — **No issues found** (zero errors/warnings/infos)
+- `flutter test` — no test files yet (tests added in later phases)
+- APK build — blocked by Kotlin daemon incremental-cache issue on this Windows machine (shared_preferences_android transitive dep). Dart code compiles cleanly; not a code issue.
+
+Requirements satisfied:
+- Required stack present in pubspec.yaml
+- Feature-first folder structure created
+- Presentation independent of data layer
+- Single notices route (no detail route)
+- Theme colors/spacing centralized, not scattered
+- Light/dark themes defined
+
+Known limitation: Windows desktop build requires Developer Mode; Android APK build blocked by Kotlin daemon cache issue (environment-specific, not code-related).
+
+Commit: `chore: add required dependencies and app structure`

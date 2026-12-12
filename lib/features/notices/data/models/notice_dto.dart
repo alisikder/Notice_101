@@ -1,0 +1,68 @@
+import 'package:notice101/features/notices/domain/entities/notice.dart';
+
+/// Data Transfer Object for a notice, matching the mock API JSON schema.
+///
+/// Freezed generation is added in Phase 2/3.
+class NoticeDto {
+  const NoticeDto({
+    required this.id,
+    required this.category,
+    required this.titleEn,
+    required this.titleBn,
+    required this.bodyEn,
+    required this.bodyBn,
+    required this.publishedAt,
+    required this.isRead,
+  });
+
+  final String id;
+  final String category;
+  final String titleEn;
+  final String titleBn;
+  final String bodyEn;
+  final String bodyBn;
+  final String publishedAt;
+  final bool isRead;
+
+  /// Creates a [NoticeDto] from a JSON map.
+  factory NoticeDto.fromJson(Map<String, dynamic> json) {
+    return NoticeDto(
+      id: json['id'] as String,
+      category: json['category'] as String,
+      titleEn: json['title_en'] as String,
+      titleBn: json['title_bn'] as String,
+      bodyEn: json['body_en'] as String,
+      bodyBn: json['body_bn'] as String,
+      publishedAt: json['published_at'] as String,
+      isRead: json['is_read'] as bool,
+    );
+  }
+
+  /// Converts this DTO to a JSON map.
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'category': category,
+      'title_en': titleEn,
+      'title_bn': titleBn,
+      'body_en': bodyEn,
+      'body_bn': bodyBn,
+      'published_at': publishedAt,
+      'is_read': isRead,
+    };
+  }
+
+  /// Maps this DTO to a domain [Notice].
+  Notice toDomain() {
+    return Notice(
+      id: id,
+      category: category,
+      titleEn: titleEn,
+      titleBn: titleBn,
+      bodyEn: bodyEn,
+      bodyBn: bodyBn,
+      publishedAt: publishedAt,
+      isRead: isRead,
+    );
+  }
+}
