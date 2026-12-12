@@ -84,10 +84,7 @@ class NoticesPage extends ConsumerWidget {
         if (state.notices.isEmpty) {
           return NoticesEmptyState(filter: state.selectedFilter);
         }
-        return _NoticesListView(
-          state: state,
-          notifier: notifier,
-        );
+        return _NoticesListView(state: state, notifier: notifier);
     }
   }
 

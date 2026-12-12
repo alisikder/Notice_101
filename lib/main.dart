@@ -16,8 +16,9 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await EasyLocalization.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+
+  await EasyLocalization.ensureInitialized();
 
   runApp(
     ProviderScope(
