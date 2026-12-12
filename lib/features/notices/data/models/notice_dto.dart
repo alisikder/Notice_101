@@ -2,7 +2,7 @@ import 'package:notice101/features/notices/domain/entities/notice.dart';
 
 /// Data Transfer Object for a notice, matching the mock API JSON schema.
 ///
-/// Freezed generation is added in Phase 2/3.
+/// Maps between the JSON API response and the domain [Notice] entity.
 class NoticeDto {
   const NoticeDto({
     required this.id,
@@ -64,5 +64,58 @@ class NoticeDto {
       publishedAt: publishedAt,
       isRead: isRead,
     );
+  }
+
+  /// Returns a copy of this DTO with the given fields replaced.
+  NoticeDto copyWith({
+    String? id,
+    String? category,
+    String? titleEn,
+    String? titleBn,
+    String? bodyEn,
+    String? bodyBn,
+    String? publishedAt,
+    bool? isRead,
+  }) {
+    return NoticeDto(
+      id: id ?? this.id,
+      category: category ?? this.category,
+      titleEn: titleEn ?? this.titleEn,
+      titleBn: titleBn ?? this.titleBn,
+      bodyEn: bodyEn ?? this.bodyEn,
+      bodyBn: bodyBn ?? this.bodyBn,
+      publishedAt: publishedAt ?? this.publishedAt,
+      isRead: isRead ?? this.isRead,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NoticeDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          category == other.category &&
+          titleEn == other.titleEn &&
+          titleBn == other.titleBn &&
+          bodyEn == other.bodyEn &&
+          bodyBn == other.bodyBn &&
+          publishedAt == other.publishedAt &&
+          isRead == other.isRead;
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      category.hashCode ^
+      titleEn.hashCode ^
+      titleBn.hashCode ^
+      bodyEn.hashCode ^
+      bodyBn.hashCode ^
+      publishedAt.hashCode ^
+      isRead.hashCode;
+
+  @override
+  String toString() {
+    return 'NoticeDto(id: $id, category: $category, isRead: $isRead)';
   }
 }

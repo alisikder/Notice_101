@@ -12,9 +12,7 @@ void main() async {
   runApp(
     ProviderScope(
       child: EasyLocalization(
-        supportedLocales: supportedLocales
-            .map((e) => Locale(e))
-            .toList(),
+        supportedLocales: supportedLocales.map((e) => Locale(e)).toList(),
         path: translationAssetPath,
         fallbackLocale: Locale(fallbackLocale),
         child: const Notice101App(),

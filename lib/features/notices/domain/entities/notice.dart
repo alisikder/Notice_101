@@ -1,6 +1,7 @@
-/// Domain entity for a notice.
+/// Immutable domain entity for a notice.
 ///
-/// Immutable value object. Freezed generation is added in Phase 2.
+/// Read flag is the single source of truth for whether a notice has been
+/// opened/marked read.
 class Notice {
   const Notice({
     required this.id,
@@ -22,13 +23,66 @@ class Notice {
   final String publishedAt;
   final bool isRead;
 
-  /// Returns the title for the given locale code.
+  /// Returns the title for the given locale code ('en' or 'bn').
   String titleForLocale(String localeCode) {
     return localeCode == 'bn' ? titleBn : titleEn;
   }
 
-  /// Returns the body for the given locale code.
+  /// Returns the body for the given locale code ('en' or 'bn').
   String bodyForLocale(String localeCode) {
     return localeCode == 'bn' ? bodyBn : bodyEn;
+  }
+
+  /// Returns a copy of this notice with the given fields replaced.
+  Notice copyWith({
+    String? id,
+    String? category,
+    String? titleEn,
+    String? titleBn,
+    String? bodyEn,
+    String? bodyBn,
+    String? publishedAt,
+    bool? isRead,
+  }) {
+    return Notice(
+      id: id ?? this.id,
+      category: category ?? this.category,
+      titleEn: titleEn ?? this.titleEn,
+      titleBn: titleBn ?? this.titleBn,
+      bodyEn: bodyEn ?? this.bodyEn,
+      bodyBn: bodyBn ?? this.bodyBn,
+      publishedAt: publishedAt ?? this.publishedAt,
+      isRead: isRead ?? this.isRead,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Notice &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          category == other.category &&
+          titleEn == other.titleEn &&
+          titleBn == other.titleBn &&
+          bodyEn == other.bodyEn &&
+          bodyBn == other.bodyBn &&
+          publishedAt == other.publishedAt &&
+          isRead == other.isRead;
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      category.hashCode ^
+      titleEn.hashCode ^
+      titleBn.hashCode ^
+      bodyEn.hashCode ^
+      bodyBn.hashCode ^
+      publishedAt.hashCode ^
+      isRead.hashCode;
+
+  @override
+  String toString() {
+    return 'Notice(id: $id, category: $category, titleEn: $titleEn, isRead: $isRead)';
   }
 }

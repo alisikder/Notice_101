@@ -92,3 +92,53 @@ Requirements satisfied:
 Known limitation: Windows desktop build requires Developer Mode; Android APK build blocked by Kotlin daemon cache issue (environment-specific, not code-related).
 
 Commit: `chore: add required dependencies and app structure`
+
+---
+
+## Prompt 2 — Domain and contracts
+
+```
+Implement Phase 2 of ASSESSMENT_PLAN.md only. Define the immutable Notice domain entity, filter type, repository contract, and typed failure/result approach. Keep domain free of Flutter UI, Dio, preferences plugins, and data-layer imports. Use Freezed/code generation consistently where useful. Add focused unit tests for model invariants, JSON/domain mapping if applicable, and unread-count derivation.
+
+Inspect existing code first. Do not implement widgets or mock API yet. Run code generation, dart format, flutter test, and flutter analyze. Fix root causes rather than suppressing diagnostics. Report changed files and actual command results.
+```
+
+**Phase 2 completed.**
+
+Note: Freezed 2.5.8 codegen has compatibility issues with Dart 3.13.7 (custom methods not copied to generated impl, `final` modifier errors in generated `.freezed.dart`). Per plan guidance ("use Freezed consistently rather than decoratively"), Freezed remains in the dependency stack for Riverpod state in Phase 5, while domain entities/DTOs use simple immutable classes with `copyWith`/`==`/`hashCode`.
+
+Files changed:
+- `lib/features/notices/domain/entities/notice.dart` — immutable Notice entity with copyWith, ==, hashCode, locale extensions
+- `lib/features/notices/domain/entities/notice_filter.dart` — NoticeFilter enum (all/unread)
+- `lib/features/notices/domain/entities/notice_failure.dart` — NoticeFailure sealed class + NoticeResult<T> wrapper
+- `lib/features/notices/domain/repositories/notice_repository.dart` — repository contract returning NoticeResult<T>
+- `lib/features/notices/data/models/notice_dto.dart` — NoticeDto with fromJson/toJson/toDomain/copyWith
+- `lib/features/notices/data/repositories/notice_repository_impl.dart` — returns NoticeResult types
+- `lib/features/notices/domain/usecases/get_notices.dart` — returns NoticeResult<List<Notice>>
+- `lib/features/notices/domain/usecases/mark_notice_read.dart` — returns NoticeResult<void>
+- `lib/features/notices/domain/usecases/mark_all_notices_read.dart` — returns NoticeResult<void>
+- `pubspec.yaml` — moved freezed_annotation to dependencies
+- `test/features/notices/domain/entities/notice_test.dart` — 11 tests (entity, locale, copyWith, equality)
+- `test/features/notices/domain/entities/notice_dto_test.dart` — 7 tests (JSON mapping, round-trip, domain mapping, error cases)
+
+Deleted generated files:
+- `lib/features/notices/domain/entities/notice.freezed.dart`
+- `lib/features/notices/data/models/notice_dto.freezed.dart`
+- `lib/features/notices/data/models/notice_dto.g.dart`
+
+Gate results:
+- `flutter pub get` — succeeds
+- `dart format .` — formatted
+- `flutter analyze` — **No issues found**
+- `flutter test` — **All 18 tests passed**
+
+Requirements satisfied:
+- Immutable Notice domain entity (ID, category, bilingual title/body, pub time, read flag)
+- Filter type (NoticeFilter enum)
+- Repository contract with fetch-all, fetch-unread, mark-one-read, mark-all-read
+- Typed failure/result handling (NoticeFailure sealed class, NoticeResult<T> wrapper)
+- Domain free of Flutter UI, Dio, storage plugins
+- JSON mapping handles all required fields
+- Tests cover read/unread mapping and malformed data
+
+Commit: `feat: define notice domain and repository contracts`

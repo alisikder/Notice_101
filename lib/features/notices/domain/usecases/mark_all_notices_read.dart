@@ -1,3 +1,4 @@
+import 'package:notice101/features/notices/domain/entities/notice_failure.dart';
 import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
 
 /// Use case: mark all notices as read.
@@ -6,5 +7,5 @@ class MarkAllNoticesRead {
 
   final NoticeRepository repository;
 
-  Future<void> call() => repository.markAllNoticesRead();
+  Future<NoticeResult<void>> call() => repository.markAllNoticesRead();
 }

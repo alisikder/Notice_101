@@ -7,10 +7,7 @@ import 'package:go_router/go_router.dart';
 /// notice-detail route; notices expand in place on the same screen.
 final GoRouter router = GoRouter(
   routes: [
-    GoRoute(
-      path: '/',
-      redirect: (context, state) => '/notices',
-    ),
+    GoRoute(path: '/', redirect: (context, state) => '/notices'),
     GoRoute(
       path: '/notices',
       builder: (context, state) => const NoticesPagePlaceholder(),
@@ -26,10 +23,6 @@ class NoticesPagePlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Text('Notices screen'),
-      ),
-    );
+    return const Scaffold(body: Center(child: Text('Notices screen')));
   }
 }

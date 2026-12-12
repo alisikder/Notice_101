@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'app_colors.dart';
 
 /// Light ThemeData using the assessment palette.
@@ -64,14 +65,8 @@ final ThemeData lightTheme = ThemeData(
       fontWeight: FontWeight.w600,
       fontSize: 18,
     ),
-    bodyLarge: TextStyle(
-      color: AppColors.darkText,
-      fontSize: 16,
-    ),
-    bodyMedium: TextStyle(
-      color: AppColors.subtitle,
-      fontSize: 14,
-    ),
+    bodyLarge: TextStyle(color: AppColors.darkText, fontSize: 16),
+    bodyMedium: TextStyle(color: AppColors.subtitle, fontSize: 14),
     labelLarge: TextStyle(
       color: AppColors.darkText,
       fontWeight: FontWeight.w500,
@@ -143,14 +138,8 @@ final ThemeData darkTheme = ThemeData(
       fontWeight: FontWeight.w600,
       fontSize: 18,
     ),
-    bodyLarge: TextStyle(
-      color: Colors.white,
-      fontSize: 16,
-    ),
-    bodyMedium: TextStyle(
-      color: AppColors.subtitle,
-      fontSize: 14,
-    ),
+    bodyLarge: TextStyle(color: Colors.white, fontSize: 16),
+    bodyMedium: TextStyle(color: AppColors.subtitle, fontSize: 14),
     labelLarge: TextStyle(
       color: Colors.white,
       fontWeight: FontWeight.w500,
