@@ -1,21 +1,25 @@
+import 'package:notice101/core/storage/read_state_storage.dart';
 import 'package:notice101/features/notices/data/datasources/mock_notice_api.dart';
 import 'package:notice101/features/notices/domain/entities/notice.dart';
 import 'package:notice101/features/notices/domain/entities/notice_failure.dart';
 import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
 import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
 
-/// Repository implementation backed by the mock API.
+/// Repository implementation backed by the mock API and local storage.
 ///
-/// Local storage persistence is added in Phase 4. This phase delegates
-/// directly to the mock API, wrapping results in [NoticeResult].
+/// On first load, merges persisted read flags from storage onto the mock
+/// API's in-memory state. Persists only after successful saves.
 class NoticeRepositoryImpl implements NoticeRepository {
-  NoticeRepositoryImpl(this.api);
+  NoticeRepositoryImpl(this.api, this.storage);
 
   final MockNoticeApi api;
+  final ReadStateStorage storage;
   NoticeFilter _selectedFilter = NoticeFilter.all;
+  bool _storageMerged = false;
 
   @override
   Future<NoticeResult<List<Notice>>> getNotices() async {
+    await _mergeStorageOnce();
     try {
       final dtos = await api.fetchAll();
       return NoticeSuccess(dtos.map((dto) => dto.toDomain()).toList());
@@ -28,6 +32,7 @@ class NoticeRepositoryImpl implements NoticeRepository {
 
   @override
   Future<NoticeResult<List<Notice>>> getUnreadNotices() async {
+    await _mergeStorageOnce();
     try {
       final dtos = await api.fetchUnread();
       return NoticeSuccess(dtos.map((dto) => dto.toDomain()).toList());
@@ -42,6 +47,7 @@ class NoticeRepositoryImpl implements NoticeRepository {
   Future<NoticeResult<void>> markNoticeRead(String noticeId) async {
     try {
       await api.markRead(noticeId);
+      await storage.markRead(noticeId);
       return const NoticeSuccess(null);
     } on SaveApiException {
       return const NoticeError(SaveFailure());
@@ -54,6 +60,9 @@ class NoticeRepositoryImpl implements NoticeRepository {
   Future<NoticeResult<void>> markAllNoticesRead() async {
     try {
       await api.markAllRead();
+      // Persist all notice IDs as read after successful mark-all.
+      final all = await api.fetchAll();
+      await storage.saveReadIds(all.map((dto) => dto.id).toSet());
       return const NoticeSuccess(null);
     } on SaveApiException {
       return const NoticeError(SaveFailure());
@@ -68,5 +77,13 @@ class NoticeRepositoryImpl implements NoticeRepository {
   @override
   void setFilter(NoticeFilter filter) {
     _selectedFilter = filter;
+  }
+
+  /// Merges persisted read flags from storage onto the mock API exactly once.
+  Future<void> _mergeStorageOnce() async {
+    if (_storageMerged) return;
+    final persistedIds = await storage.getReadIds();
+    api.applyPersistedReadIds(persistedIds);
+    _storageMerged = true;
   }
 }

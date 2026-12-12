@@ -182,3 +182,38 @@ Requirements satisfied:
 - Configurable delay (0 for tests, 5s for verification)
 
 Commit: `feat: add deterministic mock notices API`
+
+---
+
+## Prompt 4 — Local persistence
+
+```
+Implement Phase 4 of ASSESSMENT_PLAN.md only. Add a small storage abstraction and preferences-backed implementation for notice read flags keyed by notice ID. On startup, merge stored flags over the bundled mock data by ID. Persist only after successful saves, never persist an optimistic change before the mock save succeeds, and safely handle missing/corrupt/unknown stored values.
+
+Add tests for save/load, merge, new IDs, and failed-save non-persistence. Inspect current repository boundaries first. Do not add a database. Run tests, format, and analyze; report actual results.
+```
+
+**Phase 4 completed.**
+
+Files changed:
+- `pubspec.yaml` — added `shared_preferences: ^2.5.6`
+- `lib/core/storage/shared_preferences_read_state_storage.dart` — preferences-backed ReadStateStorage (JSON array of IDs, handles malformed/corrupt data safely)
+- `lib/features/notices/data/datasources/mock_notice_api.dart` — added `applyPersistedReadIds()` for startup merge
+- `lib/features/notices/data/repositories/notice_repository_impl.dart` — accepts `ReadStateStorage`, merges persisted flags on first load (`_mergeStorageOnce`), persists after successful `markRead` and `markAllRead`
+- `test/features/notices/data/repositories/notice_repository_impl_test.dart` — 14 tests (persistence merge on restart, failed save non-persistence, plus existing tests)
+
+Gate results:
+- `flutter pub get` — succeeds
+- `dart format .` — formatted
+- `flutter analyze` — **No issues found**
+- `flutter test` — **All 41 tests passed**
+
+Requirements satisfied:
+- Storage abstraction (ReadStateStorage) + SharedPreferences implementation
+- Merge persisted read flags over mock data at repository startup boundary
+- Persist only after successful saves (never before)
+- Handle missing/malformed/corrupt stored data safely
+- Failed save does not persist optimistic state
+- New mock records without stored values retain JSON defaults
+
+Commit: `feat: persist notice read state locally`

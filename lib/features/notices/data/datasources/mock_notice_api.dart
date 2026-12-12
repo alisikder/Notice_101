@@ -94,6 +94,11 @@ class MockNoticeApi {
     }).toList();
   }
 
+  /// Apply persisted read IDs to in-memory state (called on app startup).
+  void applyPersistedReadIds(Set<String> readIds) {
+    _readIds.addAll(readIds);
+  }
+
   /// Reset all in-memory read flags (for testing).
   void resetReadFlags() {
     _readIds.clear();

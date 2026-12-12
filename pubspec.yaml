@@ -43,7 +43,7 @@ dependencies:
   freezed: ^2.5.7
   easy_localization: ^3.0.7
   freezed_annotation: ^2.4.4
-  # shared_preferences added in Phase 4 (local read-state persistence)
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
