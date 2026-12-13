@@ -9,7 +9,7 @@ import 'package:notice101/features/notices/domain/entities/notice.dart';
 /// Unread is indicated by more than colour alone: a leading dot, a "New"
 /// label, and stronger title weight. Tapping expands the card in place
 /// and triggers optimistic mark-read. Swiping toggles read/unread with undo.
-class NoticeCard extends StatelessWidget {
+class NoticeCard extends StatefulWidget {
   const NoticeCard({
     super.key,
     required this.notice,
@@ -27,8 +27,16 @@ class NoticeCard extends StatelessWidget {
   final VoidCallback onSwipeToggle;
   final VoidCallback onUndoSwipe;
 
+  @override
+  State<NoticeCard> createState() => _NoticeCardState();
+}
+
+class _NoticeCardState extends State<NoticeCard> {
+  double _dragX = 0.0;
+  bool _isDragging = false;
+
   IconData _iconForCategory(BuildContext context) {
-    switch (notice.category) {
+    switch (widget.notice.category) {
       case 'classes':
         return Icons.school;
       case 'general':
@@ -41,7 +49,7 @@ class NoticeCard extends StatelessWidget {
   }
 
   String _categoryLabel(BuildContext context) {
-    switch (notice.category) {
+    switch (widget.notice.category) {
       case 'classes':
         return context.tr('category_classes');
       case 'general':
@@ -49,48 +57,50 @@ class NoticeCard extends StatelessWidget {
       case 'exams':
         return context.tr('category_exams');
       default:
-        return notice.category;
+        return widget.notice.category;
     }
+  }
+
+  void _onHorizontalDragUpdate(DragUpdateDetails details) {
+    setState(() {
+      _dragX += details.primaryDelta!;
+      _isDragging = true;
+    });
+  }
+
+  void _onHorizontalDragEnd(DragEndDetails details) {
+    setState(() {
+      _isDragging = false;
+    });
+
+    // Threshold for triggering swipe action
+    if (_dragX > 60) {
+      // Swiped right - mark as read
+      widget.onMarkRead();
+    } else if (_dragX < -60) {
+      // Swiped left - mark as unread
+      widget.onSwipeToggle();
+    }
+
+    _dragX = 0.0;
   }
 
   @override
   Widget build(BuildContext context) {
-    final isRead = notice.isRead;
+    final isRead = widget.notice.isRead;
     final locale = context.locale.languageCode;
     final theme = Theme.of(context);
     final surface = isRead
         ? theme.colorScheme.surface
         : AppColors.primary.withValues(alpha: 0.04);
 
-    return Dismissible(
-      key: ValueKey('notice_${notice.id}'),
-      onDismissed: (direction) {
-        onSwipeToggle();
-      },
-      background: Container(
-        alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.only(left: AppSpacing.md),
-        color: AppColors.primary,
-        child: const Icon(Icons.mark_email_read, color: Colors.white, size: 24),
-      ),
-      secondaryBackground: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: AppSpacing.md),
-        color: AppColors.errorRed,
-        child: const Icon(
-          Icons.mark_email_unread,
-          color: Colors.white,
-          size: 24,
-        ),
-      ),
-      confirmDismiss: (direction) async {
-        // Always confirm - the undo happens via snackbar
-        return true;
-      },
+    return GestureDetector(
+      onHorizontalDragUpdate: _onHorizontalDragUpdate,
+      onHorizontalDragEnd: _onHorizontalDragEnd,
       child: Card(
         color: surface,
         child: InkWell(
-          onTap: onTap,
+          onTap: widget.onTap,
           borderRadius: const BorderRadius.all(Radius.circular(16)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,9 +151,8 @@ class NoticeCard extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       color: isRead
                                           ? AppColors.divider
-                                          : AppColors.primary.withValues(
-                                              alpha: 0.12,
-                                            ),
+                                          : AppColors.primary
+                                              .withValues(alpha: 0.12),
                                       borderRadius: const BorderRadius.all(
                                         Radius.circular(12),
                                       ),
@@ -159,8 +168,9 @@ class NoticeCard extends StatelessWidget {
                                   ),
                                   const SizedBox(width: AppSpacing.xs),
                                   Text(
-                                    notice.publishedAt,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                    widget.notice.publishedAt,
+                                    style: theme.textTheme.bodyMedium
+                                        ?.copyWith(
                                       color: AppColors.subtitle,
                                       fontSize: 12,
                                     ),
@@ -170,7 +180,7 @@ class NoticeCard extends StatelessWidget {
                               const SizedBox(height: AppSpacing.sm),
                               // Title — stronger weight when unread.
                               Text(
-                                notice.titleForLocale(locale),
+                                widget.notice.titleForLocale(locale),
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   fontWeight: isRead
                                       ? FontWeight.w500
@@ -208,9 +218,9 @@ class NoticeCard extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     // Divider between header and body when expanded.
-                    if (isExpanded) const Divider(height: 1),
+                    if (widget.isExpanded) const Divider(height: 1),
                     // Expanded body.
-                    if (isExpanded)
+                    if (widget.isExpanded)
                       Padding(
                         padding: const EdgeInsets.all(AppSpacing.cardPadding),
                         child: Column(
@@ -218,7 +228,7 @@ class NoticeCard extends StatelessWidget {
                           children: [
                             const SizedBox(height: AppSpacing.sm),
                             Text(
-                              notice.bodyForLocale(locale),
+                              widget.notice.bodyForLocale(locale),
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 height: 1.5,
                                 color: AppColors.darkText,
@@ -226,7 +236,8 @@ class NoticeCard extends StatelessWidget {
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             // Attachment chip when notice has a link (bonus).
-                            if (notice.link != null && notice.link!.isNotEmpty)
+                            if (widget.notice.link != null &&
+                                widget.notice.link!.isNotEmpty)
                               Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -275,6 +286,30 @@ class NoticeCard extends StatelessWidget {
                   ],
                 ),
               ),
+              // Swipe feedback overlay.
+              if (_isDragging && _dragX != 0)
+                Positioned.fill(
+                  child: Container(
+                    color: _dragX > 0
+                        ? AppColors.primary.withValues(alpha: 0.2)
+                        : AppColors.errorRed.withValues(alpha: 0.2),
+                    child: Align(
+                      alignment: _dragX > 0
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Icon(
+                          _dragX > 0
+                              ? Icons.mark_email_read
+                              : Icons.mark_email_unread,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
