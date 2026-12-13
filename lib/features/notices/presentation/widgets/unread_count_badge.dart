@@ -47,7 +47,7 @@ class UnreadCountBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: count > 0 ? AppColors.primary : AppColors.subtitle,
+              color: count > 0 ? AppColors.primary : AppColors.darkText,
             ),
           ),
         ],

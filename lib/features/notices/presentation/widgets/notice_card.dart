@@ -121,12 +121,10 @@ class NoticeCard extends StatelessWidget {
                                   ),
                                   child: Text(
                                     _categoryLabel(context),
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
-                                      color: isRead
-                                          ? AppColors.subtitle
-                                          : AppColors.primary,
+                                      color: AppColors.darkText,
                                     ),
                                   ),
                                 ),
@@ -148,9 +146,7 @@ class NoticeCard extends StatelessWidget {
                                 fontWeight: isRead
                                     ? FontWeight.w500
                                     : FontWeight.w700,
-                                color: isRead
-                                    ? AppColors.subtitle
-                                    : AppColors.darkText,
+                                color: AppColors.darkText,
                               ),
                             ),
                           ],

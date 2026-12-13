@@ -19,8 +19,8 @@ class AppColors {
   /// Pale cyan used as a subtle light-mode panel tint.
   static const Color paleCyanLight = Color(0xFFF4FBFD);
 
-  /// Dark text #0F2530
-  static const Color darkText = Color(0xFF0F2530);
+  /// Dark text — pure black #000000
+  static const Color darkText = Color(0xFF000000);
 
   /// Dark-mode card surface.
   static const Color cardSurfaceDark = Color(0xFF17252F);
@@ -28,8 +28,8 @@ class AppColors {
   /// Dark-mode scaffold background.
   static const Color scaffoldDark = Color(0xFF0A151B);
 
-  /// Dark-mode secondary/subtitle text.
-  static const Color subtitleDark = Color(0xFF9FB6C1);
+  /// Dark-mode secondary/subtitle text — near black for readability.
+  static const Color subtitleDark = Color(0xFF2B2B2B);
 
   /// Dark-mode divider.
   static const Color dividerDark = Color(0xFF334755);
@@ -50,8 +50,8 @@ class AppColors {
   /// Surface colour for cards in light mode.
   static const Color cardSurface = Color(0xFFFFFFFF);
 
-  /// Subtitle/secondary text colour.
-  static const Color subtitle = Color(0xFF5B7280);
+  /// Subtitle/secondary text colour — near black for readability.
+  static const Color subtitle = Color(0xFF2B2B2B);
 
   /// Divider colour.
   static const Color divider = Color(0xFFD7E3EA);
