@@ -361,3 +361,49 @@ Implement Phase 10 of ASSESSMENT_PLAN.md. Create the README and complete documen
 - Pixel emulator: launched successfully
 - Android runtime build: blocked by documented Kotlin/shared-preferences cache issue
 - Manual screenshots/recording: not created; runtime evidence remains NOT VERIFIED
+
+---
+
+## Prompt 11 — Redesign UI per assessment reference screenshots (Phases 6–8)
+
+```
+Review phases 6 to 8 of ASSESSMENT_PLAN.md against the assessment reference screenshots. Redesign and fix all UI components to match:
+
+- Notice page header: All / Unread filter chips, prominent unread count badge, Mark all read action, language switch, theme switch.
+- Notice cards: leading category icon, category + publication time row, "New" badge on unread (dot + label, not colour alone), title with stronger weight, in-place expansion revealing full body.
+- Optional category filter chips row (Classes, General, Exams).
+- Loading state: skeleton cards matching final card layout.
+- Empty state: centered illustration, "No notices yet" / "You're all caught up", friendly subtitle.
+- Error state: centered warning icon, "Couldn't load notices", subtitle "Check your connection and try again.", Retry button.
+- Save-failure snackbar: friendly message + Retry, no raw exception text.
+- Themes: light and dark using assessment palette (#0891B2, #E6F6FA, #0F2530, #E5484D) with improved dark-mode readability (dark cards, lighter secondary text, adequate contrast).
+- Localization: every visible string through easy_localization keys in en.json and bn.json; no hard-coded UI text.
+
+Do not create a separate detail route. Keep presentation independent of the data layer. Add category filter support to the controller (selectedCategory) without changing business logic. Run dart format, flutter analyze, and flutter test; report actual results and environment limitations.
+```
+
+**Redesign completed.** UI rewritten to match reference screenshots:
+
+Files changed:
+- `lib/app/theme/app_colors.dart` — added dark-mode tokens (cardSurfaceDark, scaffoldDark, subtitleDark, dividerDark, surfacePanelDark, errorDark, primaryDark, paleCyanLight)
+- `lib/app/theme/app_theme.dart` — light/dark ThemeData with dark surfaces, lighter secondary text, better contrast
+- `lib/features/notices/presentation/pages/notices_page.dart` — header chips + unread count + category chips, `_LoadingView`/`_NoticesListView` with real cards, theme toggle wired
+- `lib/features/notices/presentation/widgets/notice_card.dart` — leading category icon, category/time row, "New" badge right-aligned, expanded body
+- `lib/features/notices/presentation/widgets/notice_filters.dart` — All/Unread chips + optional category chips row
+- `lib/features/notices/presentation/widgets/notices_empty_state.dart` — centered illustration + friendly copy
+- `lib/features/notices/presentation/widgets/notices_error_state.dart` — warning icon + "Couldn't load notices" + Retry button
+- `lib/features/notices/presentation/widgets/notice_skeleton.dart` — skeleton bars matching card layout
+- `lib/features/notices/presentation/controllers/notice_controller.dart` — added selectedCategory field, setCategory(), category-aware visibleNotices, explicit toggleExpand state construction
+- `lib/features/notices/presentation/widgets/unread_count_badge.dart` — retained with theme tokens
+
+Gate results:
+- `flutter pub get` — succeeds
+- `dart format .` — formatted
+- `flutter analyze` — **No issues found**
+- `flutter test` — **All 56 tests passed**
+
+Environment limitation (not a code issue):
+- Android emulator launches (`emulator-5554`, Android 17/API 37) but `flutter run`/`flutter build apk` is blocked by:
+  1. Windows Developer Mode / symlink support ("Building with plugins requires symlink support")
+  2. Kotlin incremental-cache failure in `shared_preferences_android` across C: cache and D: project root
+- No live screenshots or 30-second recording were created or claimed. Runtime evidence remains NOT VERIFIED. Documented in docs/VERIFICATION.md and docs/FINAL_AUDIT.md.

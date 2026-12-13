@@ -5,6 +5,14 @@ import 'package:notice101/features/notices/domain/entities/notice_failure.dart';
 import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
 import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
 
+/// Sentinel used by [NoticeState.copyWith] to distinguish "not provided"
+/// from "explicitly set to null" for nullable fields.
+class _Unset {
+  const _Unset();
+}
+
+const _unset = _Unset();
+
 /// Immutable screen state.
 ///
 /// All derived values are computed from the canonical fields; there are no
@@ -13,6 +21,7 @@ class NoticeState {
   const NoticeState({
     this.notices = const <Notice>[],
     this.selectedFilter = NoticeFilter.all,
+    this.selectedCategory,
     this.expandedNoticeId,
     this.status = NoticeStatus.initial,
     this.loadError,
@@ -24,6 +33,7 @@ class NoticeState {
 
   final List<Notice> notices;
   final NoticeFilter selectedFilter;
+  final String? selectedCategory;
   final String? expandedNoticeId;
   final NoticeStatus status;
   final NoticeFailure? loadError;
@@ -32,11 +42,15 @@ class NoticeState {
   final PendingFailedAction? pendingFailedAction;
   final bool isRefreshing;
 
-  /// Notices visible after applying the current filter.
+  /// Notices visible after applying the current filter and optional category.
   List<Notice> get visibleNotices {
-    final filtered = selectedFilter == NoticeFilter.unread
-        ? notices.where((n) => !n.isRead).toList()
-        : notices;
+    var filtered = notices;
+    if (selectedFilter == NoticeFilter.unread) {
+      filtered = filtered.where((n) => !n.isRead).toList();
+    }
+    if (selectedCategory != null && selectedCategory!.isNotEmpty) {
+      filtered = filtered.where((n) => n.category == selectedCategory).toList();
+    }
     return List<Notice>.unmodifiable(filtered);
   }
 
@@ -49,12 +63,13 @@ class NoticeState {
   NoticeState copyWith({
     List<Notice>? notices,
     NoticeFilter? selectedFilter,
-    String? expandedNoticeId,
+    Object? selectedCategory,
+    Object? expandedNoticeId,
     NoticeStatus? status,
-    NoticeFailure? loadError,
+    Object? loadError,
     Set<String>? savingNoticeIds,
     bool? isSavingAll,
-    PendingFailedAction? pendingFailedAction,
+    Object? pendingFailedAction,
     bool? isRefreshing,
     bool clearError = false,
     bool clearPending = false,
@@ -62,16 +77,43 @@ class NoticeState {
     return NoticeState(
       notices: notices ?? this.notices,
       selectedFilter: selectedFilter ?? this.selectedFilter,
-      expandedNoticeId: expandedNoticeId ?? this.expandedNoticeId,
+      selectedCategory: _resolveString(selectedCategory, this.selectedCategory),
+      expandedNoticeId: _resolveString(expandedNoticeId, this.expandedNoticeId),
       status: status ?? this.status,
-      loadError: clearError ? null : (loadError ?? this.loadError),
+      loadError: clearError
+          ? null
+          : _resolveNoticeFailure(loadError, this.loadError),
       savingNoticeIds: savingNoticeIds ?? this.savingNoticeIds,
       isSavingAll: isSavingAll ?? this.isSavingAll,
       pendingFailedAction: clearPending
           ? null
-          : (pendingFailedAction ?? this.pendingFailedAction),
+          : _resolvePendingFailedAction(
+              pendingFailedAction,
+              this.pendingFailedAction,
+            ),
       isRefreshing: isRefreshing ?? this.isRefreshing,
     );
+  }
+
+  static String? _resolveString(Object? value, String? current) {
+    if (identical(value, _unset)) return current;
+    return value as String?;
+  }
+
+  static NoticeFailure? _resolveNoticeFailure(
+    Object? value,
+    NoticeFailure? current,
+  ) {
+    if (identical(value, _unset)) return current;
+    return value as NoticeFailure?;
+  }
+
+  static PendingFailedAction? _resolvePendingFailedAction(
+    Object? value,
+    PendingFailedAction? current,
+  ) {
+    if (identical(value, _unset)) return current;
+    return value as PendingFailedAction?;
   }
 
   @override
@@ -83,6 +125,7 @@ class NoticeState {
       if (notices[i] != other.notices[i]) return false;
     }
     return selectedFilter == other.selectedFilter &&
+        selectedCategory == other.selectedCategory &&
         expandedNoticeId == other.expandedNoticeId &&
         status == other.status &&
         loadError == other.loadError &&
@@ -97,6 +140,7 @@ class NoticeState {
   int get hashCode =>
       notices.hashCode ^
       selectedFilter.hashCode ^
+      selectedCategory.hashCode ^
       expandedNoticeId.hashCode ^
       status.hashCode ^
       loadError.hashCode ^
@@ -211,6 +255,7 @@ class NoticeController extends StateNotifier<NoticeState> {
     state = NoticeState(
       notices: state.notices,
       selectedFilter: state.selectedFilter,
+      selectedCategory: state.selectedCategory,
       expandedNoticeId: isCollapsing ? null : noticeId,
       status: state.status,
       loadError: state.loadError,
@@ -219,6 +264,15 @@ class NoticeController extends StateNotifier<NoticeState> {
       pendingFailedAction: state.pendingFailedAction,
       isRefreshing: state.isRefreshing,
     );
+  }
+
+  // ------------------------------------------------------------------
+  // Category filter (optional bonus)
+  // ------------------------------------------------------------------
+
+  void setCategory(String? category) {
+    if (state.selectedCategory == category) return;
+    state = state.copyWith(selectedCategory: category);
   }
 
   // ------------------------------------------------------------------

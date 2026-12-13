@@ -6,14 +6,14 @@
 - `flutter analyze`: passed with no issues.
 - `flutter test`: passed, 56 tests.
 - Emulator launch: successful.
-- Debug app launch: not completed because Android Gradle Kotlin incremental-cache compilation failed for `shared_preferences_android` across the Windows `C:` package cache and project `D:` root.
-- `flutter build apk --debug`: executed and failed at `:shared_preferences_android:compileDebugKotlin`; no APK was produced.
+- `flutter build apk --debug`: FAILED at `:shared_preferences_android:compileDebugKotlin` — Kotlin incremental-cache compilation across the Windows `C:` package cache and project `D:` root. No APK produced.
+- `flutter run -d emulator-5554`: FAILED — "Building with plugins requires symlink support" (Windows Developer Mode not enabled).
 
 ## Runtime verification limitation
 
 No screenshots or recording are marked as manually verified until the app successfully launches on the emulator and each state is captured live.
 
-The emulator and the app's debug build process were both tested. The remaining blocker is environmental/build-time, not a unit-test failure:
+The emulator launches successfully, but the app's debug build process is blocked by environmental issues:
 
 - Known failure: `:shared_preferences_android:compileDebugKotlin`
 - Symptom: `Could not close incremental caches`

@@ -10,14 +10,38 @@ class AppColors {
   /// Primary brand colour: cyan/teal #0891B2
   static const Color primary = Color(0xFF0891B2);
 
-  /// Pale cyan surface #E6F6FA
+  /// Primary on dark surfaces for better contrast.
+  static const Color primaryDark = Color(0xFF4FB3CC);
+
+  /// Pale cyan surface #E6F6FA (light mode card/surface).
   static const Color paleCyan = Color(0xFFE6F6FA);
+
+  /// Pale cyan used as a subtle light-mode panel tint.
+  static const Color paleCyanLight = Color(0xFFF4FBFD);
 
   /// Dark text #0F2530
   static const Color darkText = Color(0xFF0F2530);
 
+  /// Dark-mode card surface.
+  static const Color cardSurfaceDark = Color(0xFF17252F);
+
+  /// Dark-mode scaffold background.
+  static const Color scaffoldDark = Color(0xFF0A151B);
+
+  /// Dark-mode secondary/subtitle text.
+  static const Color subtitleDark = Color(0xFF9FB6C1);
+
+  /// Dark-mode divider.
+  static const Color dividerDark = Color(0xFF334755);
+
+  /// Dark-mode surface panel tint (slightly lighter than scaffold).
+  static const Color surfacePanelDark = Color(0xFF12202A);
+
   /// Error/accent red #E5484D
   static const Color errorRed = Color(0xFFE5484D);
+
+  /// Error red softened for dark mode.
+  static const Color errorDark = Color(0xFFFF7A80);
 
   /// Unread indicator dot colour (same as primary for non-colour cues,
   /// paired with a "New" label and stronger typography).
@@ -25,9 +49,6 @@ class AppColors {
 
   /// Surface colour for cards in light mode.
   static const Color cardSurface = Color(0xFFFFFFFF);
-
-  /// Surface colour for cards in dark mode.
-  static const Color cardSurfaceDark = Color(0xFF1E2A33);
 
   /// Subtitle/secondary text colour.
   static const Color subtitle = Color(0xFF5B7280);

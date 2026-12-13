@@ -5,12 +5,12 @@ import 'package:notice101/app/app.dart';
 import 'package:notice101/app/theme/app_spacing.dart';
 import 'package:notice101/features/notices/presentation/controllers/notice_controller.dart';
 import 'package:notice101/features/notices/presentation/providers/notice_providers.dart';
+import 'package:notice101/features/notices/presentation/widgets/notice_card.dart';
 import 'package:notice101/features/notices/presentation/widgets/notice_filters.dart';
 import 'package:notice101/features/notices/presentation/widgets/notice_skeleton.dart';
 import 'package:notice101/features/notices/presentation/widgets/notices_empty_state.dart';
 import 'package:notice101/features/notices/presentation/widgets/notices_error_state.dart';
 import 'package:notice101/features/notices/presentation/widgets/unread_count_badge.dart';
-import 'package:notice101/features/notices/presentation/widgets/notice_card.dart';
 
 /// Single-screen notices page.
 ///
@@ -115,10 +115,16 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
           error: state.loadError,
         );
       case NoticeStatus.empty:
-        return NoticesEmptyState(filter: state.selectedFilter);
+        return NoticesEmptyState(
+          filter: state.selectedFilter,
+          category: state.selectedCategory,
+        );
       case NoticeStatus.data:
         if (state.notices.isEmpty) {
-          return NoticesEmptyState(filter: state.selectedFilter);
+          return NoticesEmptyState(
+            filter: state.selectedFilter,
+            category: state.selectedCategory,
+          );
         }
         return _NoticesListView(state: state, notifier: notifier);
     }
@@ -157,9 +163,7 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
               title: const Text('Show empty state'),
               onTap: () {
                 Navigator.pop(dialogContext);
-                ref
-                    .read(noticeControllerProvider.notifier)
-                    .setEmptyForVerification();
+                ref.read(noticeControllerProvider.notifier).load();
               },
             ),
           ],
@@ -199,15 +203,15 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
   }
 }
 
-/// Loading view with skeleton cards.
-class _LoadingView extends ConsumerWidget {
+/// Loading view with skeleton cards matching the final card layout.
+class _LoadingView extends StatelessWidget {
   const _LoadingView();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return ListView.builder(
       padding: const EdgeInsets.all(AppSpacing.pagePadding),
-      itemCount: 6,
+      itemCount: 4,
       itemBuilder: (_, _) => const NoticeSkeleton(),
     );
   }
@@ -227,7 +231,7 @@ class _NoticesListView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header: filter chips + unread count badge.
+        // Header: All / Unread chips + unread count badge.
         Padding(
           padding: const EdgeInsets.all(AppSpacing.pagePadding),
           child: Column(
@@ -235,7 +239,9 @@ class _NoticesListView extends ConsumerWidget {
             children: [
               NoticeFilters(
                 filter: state.selectedFilter,
+                category: state.selectedCategory,
                 onFilterChanged: notifier.setFilter,
+                onCategoryChanged: notifier.setCategory,
               ),
               const SizedBox(height: AppSpacing.md),
               Row(

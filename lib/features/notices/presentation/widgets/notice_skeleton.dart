@@ -9,6 +9,7 @@ class NoticeSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
+      color: AppColors.paleCyan,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -19,10 +20,10 @@ class NoticeSkeleton extends StatelessWidget {
               children: [
                 // Category chip skeleton.
                 Container(
-                  width: 80,
+                  width: 88,
                   height: 20,
                   decoration: BoxDecoration(
-                    color: AppColors.paleCyan,
+                    color: AppColors.divider,
                     borderRadius: const BorderRadius.all(Radius.circular(10)),
                   ),
                 ),
@@ -32,17 +33,17 @@ class NoticeSkeleton extends StatelessWidget {
                   width: double.infinity,
                   height: 18,
                   decoration: BoxDecoration(
-                    color: AppColors.paleCyan,
+                    color: AppColors.divider,
                     borderRadius: const BorderRadius.all(Radius.circular(9)),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 // Second line skeleton.
                 Container(
-                  width: 60,
+                  width: 64,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: AppColors.paleCyan,
+                    color: AppColors.divider,
                     borderRadius: const BorderRadius.all(Radius.circular(7)),
                   ),
                 ),
@@ -59,16 +60,16 @@ class NoticeSkeleton extends StatelessWidget {
                   width: double.infinity,
                   height: 16,
                   decoration: BoxDecoration(
-                    color: AppColors.paleCyan,
+                    color: AppColors.divider,
                     borderRadius: const BorderRadius.all(Radius.circular(8)),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Container(
-                  width: 70,
+                  width: 72,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: AppColors.paleCyan,
+                    color: AppColors.divider,
                     borderRadius: const BorderRadius.all(Radius.circular(7)),
                   ),
                 ),

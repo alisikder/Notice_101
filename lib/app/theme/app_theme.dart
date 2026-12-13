@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_spacing.dart';
 
 /// Light ThemeData using the assessment palette.
 final ThemeData lightTheme = ThemeData(
@@ -14,12 +15,13 @@ final ThemeData lightTheme = ThemeData(
     onPrimary: Colors.white,
     onSurface: AppColors.darkText,
   ),
-  scaffoldBackgroundColor: AppColors.paleCyan,
+  scaffoldBackgroundColor: AppColors.paleCyanLight,
   cardTheme: const CardThemeData(
     color: AppColors.cardSurface,
     elevation: 1,
+    shadowColor: Colors.black12,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderRadius: BorderRadius.all(Radius.circular(16)),
     ),
   ),
   elevatedButtonTheme: ElevatedButtonThemeData(
@@ -27,7 +29,11 @@ final ThemeData lightTheme = ThemeData(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
     ),
   ),
@@ -36,13 +42,17 @@ final ThemeData lightTheme = ThemeData(
       foregroundColor: AppColors.primary,
       side: const BorderSide(color: AppColors.primary),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
     ),
   ),
   inputDecorationTheme: const InputDecorationTheme(
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderRadius: BorderRadius.all(Radius.circular(12)),
     ),
   ),
   chipTheme: const ChipThemeData(
@@ -80,49 +90,58 @@ final ThemeData darkTheme = ThemeData(
   useMaterial3: true,
   brightness: Brightness.dark,
   colorScheme: const ColorScheme.dark(
-    primary: AppColors.primary,
-    secondary: AppColors.primary,
-    error: AppColors.errorRed,
+    primary: AppColors.primaryDark,
+    secondary: AppColors.primaryDark,
+    error: AppColors.errorDark,
     surface: AppColors.cardSurfaceDark,
     onPrimary: Colors.white,
     onSurface: Colors.white,
   ),
-  scaffoldBackgroundColor: const Color(0xFF0B1A22),
+  scaffoldBackgroundColor: AppColors.scaffoldDark,
   cardTheme: const CardThemeData(
     color: AppColors.cardSurfaceDark,
     elevation: 1,
+    shadowColor: Colors.black54,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderRadius: BorderRadius.all(Radius.circular(16)),
     ),
   ),
   elevatedButtonTheme: ElevatedButtonThemeData(
     style: ElevatedButton.styleFrom(
-      backgroundColor: AppColors.primary,
+      backgroundColor: AppColors.primaryDark,
       foregroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
     ),
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
-      foregroundColor: AppColors.primary,
-      side: const BorderSide(color: AppColors.primary),
+      foregroundColor: AppColors.primaryDark,
+      side: const BorderSide(color: AppColors.primaryDark),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(12)),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
       ),
     ),
   ),
   inputDecorationTheme: const InputDecorationTheme(
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(8)),
+      borderRadius: BorderRadius.all(Radius.circular(12)),
     ),
   ),
   chipTheme: const ChipThemeData(
-    backgroundColor: Color(0xFF2A3B44),
-    selectedColor: AppColors.primary,
+    backgroundColor: AppColors.surfacePanelDark,
+    selectedColor: AppColors.primaryDark,
     labelStyle: TextStyle(color: Colors.white),
-    secondaryLabelStyle: TextStyle(color: AppColors.primary),
+    secondaryLabelStyle: TextStyle(color: AppColors.primaryDark),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(20)),
     ),
@@ -139,7 +158,7 @@ final ThemeData darkTheme = ThemeData(
       fontSize: 18,
     ),
     bodyLarge: TextStyle(color: Colors.white, fontSize: 16),
-    bodyMedium: TextStyle(color: AppColors.subtitle, fontSize: 14),
+    bodyMedium: TextStyle(color: AppColors.subtitleDark, fontSize: 14),
     labelLarge: TextStyle(
       color: Colors.white,
       fontWeight: FontWeight.w500,

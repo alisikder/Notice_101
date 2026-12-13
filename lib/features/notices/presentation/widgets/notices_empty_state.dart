@@ -6,13 +6,16 @@ import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
 
 /// General empty state UI.
 class NoticesEmptyState extends StatelessWidget {
-  const NoticesEmptyState({super.key, required this.filter});
+  const NoticesEmptyState({super.key, required this.filter, this.category});
 
   final NoticeFilter filter;
+  final String? category;
 
   @override
   Widget build(BuildContext context) {
     final isUnreadEmpty = filter == NoticeFilter.unread;
+    final isCategoryEmpty = category?.isNotEmpty == true;
+    final showAllCaughtUp = isUnreadEmpty && !isCategoryEmpty;
 
     return Center(
       child: Padding(
@@ -21,13 +24,15 @@ class NoticesEmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
-              isUnreadEmpty ? Icons.check_circle : Icons.inbox_outlined,
+              showAllCaughtUp
+                  ? Icons.check_circle
+                  : (isCategoryEmpty ? Icons.category : Icons.inbox_outlined),
               size: 80,
               color: AppColors.subtitle,
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              isUnreadEmpty
+              showAllCaughtUp
                   ? context.tr('all_caught_up')
                   : context.tr('no_notices'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -38,7 +43,7 @@ class NoticesEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              isUnreadEmpty
+              showAllCaughtUp
                   ? context.tr('all_caught_up_subtitle')
                   : context.tr('no_notices_subtitle'),
               style: Theme.of(context).textTheme.bodyMedium
