@@ -12,6 +12,7 @@ class Notice {
     required this.bodyBn,
     required this.publishedAt,
     required this.isRead,
+    this.link,
   });
 
   final String id;
@@ -22,6 +23,7 @@ class Notice {
   final String bodyBn;
   final String publishedAt;
   final bool isRead;
+  final String? link;
 
   /// Returns the title for the given locale code ('en' or 'bn').
   String titleForLocale(String localeCode) {
@@ -43,6 +45,7 @@ class Notice {
     String? bodyBn,
     String? publishedAt,
     bool? isRead,
+    String? link,
   }) {
     return Notice(
       id: id ?? this.id,
@@ -53,6 +56,7 @@ class Notice {
       bodyBn: bodyBn ?? this.bodyBn,
       publishedAt: publishedAt ?? this.publishedAt,
       isRead: isRead ?? this.isRead,
+      link: link ?? this.link,
     );
   }
 
@@ -68,7 +72,8 @@ class Notice {
           bodyEn == other.bodyEn &&
           bodyBn == other.bodyBn &&
           publishedAt == other.publishedAt &&
-          isRead == other.isRead;
+          isRead == other.isRead &&
+          link == other.link;
 
   @override
   int get hashCode =>
@@ -79,7 +84,8 @@ class Notice {
       bodyEn.hashCode ^
       bodyBn.hashCode ^
       publishedAt.hashCode ^
-      isRead.hashCode;
+      isRead.hashCode ^
+      link.hashCode;
 
   @override
   String toString() {

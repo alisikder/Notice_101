@@ -25,5 +25,9 @@
   "bangla": "Bangla",
   "theme": "Theme",
   "light": "Light",
-  "dark": "Dark"
+  "dark": "Dark",
+  "notice_marked_read": "Notice marked as read",
+  "notice_marked_unread": "Notice marked as unread",
+  "undo_mark_read": "Undo",
+  "undo_mark_unread": "Undo"
 }

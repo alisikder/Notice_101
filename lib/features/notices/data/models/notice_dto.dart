@@ -13,6 +13,7 @@ class NoticeDto {
     required this.bodyBn,
     required this.publishedAt,
     required this.isRead,
+    this.link,
   });
 
   final String id;
@@ -23,6 +24,7 @@ class NoticeDto {
   final String bodyBn;
   final String publishedAt;
   final bool isRead;
+  final String? link;
 
   /// Creates a [NoticeDto] from a JSON map.
   factory NoticeDto.fromJson(Map<String, dynamic> json) {
@@ -35,6 +37,7 @@ class NoticeDto {
       bodyBn: json['body_bn'] as String,
       publishedAt: json['published_at'] as String,
       isRead: json['is_read'] as bool,
+      link: json['link'] as String?,
     );
   }
 
@@ -49,6 +52,7 @@ class NoticeDto {
       'body_bn': bodyBn,
       'published_at': publishedAt,
       'is_read': isRead,
+      'link': link,
     };
   }
 
@@ -63,6 +67,7 @@ class NoticeDto {
       bodyBn: bodyBn,
       publishedAt: publishedAt,
       isRead: isRead,
+      link: link,
     );
   }
 
@@ -76,6 +81,7 @@ class NoticeDto {
     String? bodyBn,
     String? publishedAt,
     bool? isRead,
+    String? link,
   }) {
     return NoticeDto(
       id: id ?? this.id,
@@ -86,6 +92,7 @@ class NoticeDto {
       bodyBn: bodyBn ?? this.bodyBn,
       publishedAt: publishedAt ?? this.publishedAt,
       isRead: isRead ?? this.isRead,
+      link: link ?? this.link,
     );
   }
 
@@ -101,7 +108,8 @@ class NoticeDto {
           bodyEn == other.bodyEn &&
           bodyBn == other.bodyBn &&
           publishedAt == other.publishedAt &&
-          isRead == other.isRead;
+          isRead == other.isRead &&
+          link == other.link;
 
   @override
   int get hashCode =>
@@ -112,7 +120,8 @@ class NoticeDto {
       bodyEn.hashCode ^
       bodyBn.hashCode ^
       publishedAt.hashCode ^
-      isRead.hashCode;
+      isRead.hashCode ^
+      link.hashCode;
 
   @override
   String toString() {

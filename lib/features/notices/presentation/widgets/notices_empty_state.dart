@@ -8,7 +8,8 @@ import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
 class NoticesEmptyState extends StatelessWidget {
   const NoticesEmptyState({super.key, required this.filter, this.category});
 
-  final NoticeFilter filter;
+  /// Current filter. Null means no filter (show all).
+  final NoticeFilter? filter;
   final String? category;
 
   @override

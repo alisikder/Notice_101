@@ -1,9 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:notice101/core/debug/debug_failure_controller.dart';
+import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
 import 'package:notice101/features/notices/domain/entities/notice.dart';
 import 'package:notice101/features/notices/domain/entities/notice_failure.dart';
 import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
-import 'package:notice101/features/notices/domain/repositories/notice_repository.dart';
 
 /// Sentinel used by [NoticeState.copyWith] to distinguish "not provided"
 /// from "explicitly set to null" for nullable fields.
@@ -13,6 +13,25 @@ class _Unset {
 
 const _unset = _Unset();
 
+/// Describes a swipe action that can be undone.
+class PendingSwipeAction {
+  const PendingSwipeAction({required this.noticeId, required this.wasRead});
+
+  final String noticeId;
+  final bool wasRead;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PendingSwipeAction &&
+          runtimeType == other.runtimeType &&
+          noticeId == other.noticeId &&
+          wasRead == other.wasRead;
+
+  @override
+  int get hashCode => noticeId.hashCode ^ wasRead.hashCode;
+}
+
 /// Immutable screen state.
 ///
 /// All derived values are computed from the canonical fields; there are no
@@ -20,7 +39,7 @@ const _unset = _Unset();
 class NoticeState {
   const NoticeState({
     this.notices = const <Notice>[],
-    this.selectedFilter = NoticeFilter.all,
+    this.selectedFilter,
     this.selectedCategory,
     this.expandedNoticeId,
     this.status = NoticeStatus.initial,
@@ -28,11 +47,12 @@ class NoticeState {
     this.savingNoticeIds = const <String>{},
     this.isSavingAll = false,
     this.pendingFailedAction,
+    this.pendingSwipeAction,
     this.isRefreshing = false,
   });
 
   final List<Notice> notices;
-  final NoticeFilter selectedFilter;
+  final NoticeFilter? selectedFilter;
   final String? selectedCategory;
   final String? expandedNoticeId;
   final NoticeStatus status;
@@ -40,6 +60,7 @@ class NoticeState {
   final Set<String> savingNoticeIds;
   final bool isSavingAll;
   final PendingFailedAction? pendingFailedAction;
+  final PendingSwipeAction? pendingSwipeAction;
   final bool isRefreshing;
 
   /// Notices visible after applying the current filter and optional category.
@@ -70,6 +91,7 @@ class NoticeState {
     Set<String>? savingNoticeIds,
     bool? isSavingAll,
     Object? pendingFailedAction,
+    Object? pendingSwipeAction,
     bool? isRefreshing,
     bool clearError = false,
     bool clearPending = false,
@@ -90,6 +112,12 @@ class NoticeState {
           : _resolvePendingFailedAction(
               pendingFailedAction,
               this.pendingFailedAction,
+            ),
+      pendingSwipeAction: clearPending
+          ? null
+          : _resolvePendingSwipeAction(
+              pendingSwipeAction,
+              this.pendingSwipeAction,
             ),
       isRefreshing: isRefreshing ?? this.isRefreshing,
     );
@@ -116,6 +144,14 @@ class NoticeState {
     return value as PendingFailedAction?;
   }
 
+  static PendingSwipeAction? _resolvePendingSwipeAction(
+    Object? value,
+    PendingSwipeAction? current,
+  ) {
+    if (identical(value, _unset)) return current;
+    return value as PendingSwipeAction?;
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -133,6 +169,7 @@ class NoticeState {
         savingNoticeIds.every(other.savingNoticeIds.contains) &&
         isSavingAll == other.isSavingAll &&
         pendingFailedAction == other.pendingFailedAction &&
+        pendingSwipeAction == other.pendingSwipeAction &&
         isRefreshing == other.isRefreshing;
   }
 
@@ -147,6 +184,7 @@ class NoticeState {
       savingNoticeIds.hashCode ^
       isSavingAll.hashCode ^
       pendingFailedAction.hashCode ^
+      pendingSwipeAction.hashCode ^
       isRefreshing.hashCode;
 }
 
@@ -238,12 +276,16 @@ class NoticeController extends StateNotifier<NoticeState> {
   }
 
   // ------------------------------------------------------------------
-  // Filter
+  // Filter (toggleable)
   // ------------------------------------------------------------------
 
   void setFilter(NoticeFilter filter) {
-    if (state.selectedFilter == filter) return;
-    state = state.copyWith(selectedFilter: filter);
+    // Toggle: clicking the same filter deselects it (shows all).
+    if (state.selectedFilter == filter) {
+      state = state.copyWith(selectedFilter: null);
+    } else {
+      state = state.copyWith(selectedFilter: filter);
+    }
   }
 
   // ------------------------------------------------------------------
@@ -252,18 +294,7 @@ class NoticeController extends StateNotifier<NoticeState> {
 
   void toggleExpand(String noticeId) {
     final isCollapsing = state.expandedNoticeId == noticeId;
-    state = NoticeState(
-      notices: state.notices,
-      selectedFilter: state.selectedFilter,
-      selectedCategory: state.selectedCategory,
-      expandedNoticeId: isCollapsing ? null : noticeId,
-      status: state.status,
-      loadError: state.loadError,
-      savingNoticeIds: state.savingNoticeIds,
-      isSavingAll: state.isSavingAll,
-      pendingFailedAction: state.pendingFailedAction,
-      isRefreshing: state.isRefreshing,
-    );
+    state = state.copyWith(expandedNoticeId: isCollapsing ? null : noticeId);
   }
 
   // ------------------------------------------------------------------
@@ -273,6 +304,110 @@ class NoticeController extends StateNotifier<NoticeState> {
   void setCategory(String? category) {
     if (state.selectedCategory == category) return;
     state = state.copyWith(selectedCategory: category);
+  }
+
+  // ------------------------------------------------------------------
+  // Swipe to mark read/unread with undo (bonus)
+  // ------------------------------------------------------------------
+
+  /// Swipe a notice to toggle its read state with undo support.
+  Future<void> swipeToggleRead(String noticeId) async {
+    final notice = state.notices.firstWhere(
+      (n) => n.id == noticeId,
+      orElse: () => throw StateError('Notice $noticeId not found'),
+    );
+
+    final wasRead = notice.isRead;
+    final newIsRead = !wasRead;
+
+    // Snapshot previous state.
+    final previousNotices = List<Notice>.from(state.notices);
+
+    // Optimistic update: toggle read immediately.
+    state = state.copyWith(
+      notices: state.notices.map((n) {
+        if (n.id == noticeId) {
+          return n.copyWith(isRead: newIsRead);
+        }
+        return n;
+      }).toList(),
+      pendingSwipeAction: PendingSwipeAction(
+        noticeId: noticeId,
+        wasRead: wasRead,
+      ),
+      clearError: true,
+      clearPending: true,
+    );
+
+    // Send to repository.
+    final result = newIsRead
+        ? await repository.markNoticeRead(noticeId)
+        : await repository.markNoticeUnread(noticeId);
+
+    // Remove pending swipe action.
+    state = state.copyWith(pendingSwipeAction: null);
+
+    if (result is NoticeSuccess<void>) {
+      // Persist handled by repository.
+      state = state.copyWith(clearPending: true);
+    } else {
+      // Rollback: restore previous state.
+      final error = (result as NoticeError<void>).failure;
+      state = state.copyWith(
+        notices: previousNotices,
+        loadError: error,
+        pendingFailedAction: PendingFailedAction(
+          type: 'swipe',
+          targetId: noticeId,
+        ),
+        clearError: false,
+      );
+    }
+  }
+
+  /// Undo a pending swipe action.
+  Future<void> undoSwipe() async {
+    final pending = state.pendingSwipeAction;
+    if (pending == null) return;
+
+    final noticeId = pending.noticeId;
+    final wasRead = pending.wasRead;
+
+    // Snapshot current state.
+    final previousNotices = List<Notice>.from(state.notices);
+
+    // Restore previous read state.
+    state = state.copyWith(
+      notices: state.notices.map((n) {
+        if (n.id == noticeId) {
+          return n.copyWith(isRead: wasRead);
+        }
+        return n;
+      }).toList(),
+      pendingSwipeAction: null,
+      clearError: true,
+      clearPending: true,
+    );
+
+    // Send the opposite action to repository.
+    final result = wasRead
+        ? await repository.markNoticeUnread(noticeId)
+        : await repository.markNoticeRead(noticeId);
+
+    if (result is NoticeError<void>) {
+      // Repository failed - restore the optimistic (swiped) state.
+      state = state.copyWith(
+        notices: previousNotices,
+        loadError: result.failure,
+        pendingFailedAction: PendingFailedAction(
+          type: 'swipe_undo',
+          targetId: noticeId,
+        ),
+        clearError: false,
+      );
+    } else {
+      state = state.copyWith(clearPending: true);
+    }
   }
 
   // ------------------------------------------------------------------
@@ -387,6 +522,10 @@ class NoticeController extends StateNotifier<NoticeState> {
       await markNoticeRead(pending.targetId!);
     } else if (pending.type == 'markAll') {
       await markAllNoticesRead();
+    } else if (pending.type == 'swipe' && pending.targetId != null) {
+      await swipeToggleRead(pending.targetId!);
+    } else if (pending.type == 'swipe_undo' && pending.targetId != null) {
+      await undoSwipe();
     }
   }
 }

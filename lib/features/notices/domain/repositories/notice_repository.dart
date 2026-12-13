@@ -18,12 +18,16 @@ abstract class NoticeRepository {
   /// [NoticeError] with a [SaveFailure] on failure.
   Future<NoticeResult<void>> markNoticeRead(String noticeId);
 
+  /// Marks a single notice as unread. Returns [NoticeSuccess] on success,
+  /// [NoticeError] with a [SaveFailure] on failure.
+  Future<NoticeResult<void>> markNoticeUnread(String noticeId);
+
   /// Marks all notices as read.
   Future<NoticeResult<void>> markAllNoticesRead();
 
-  /// Current filter selection.
-  NoticeFilter get selectedFilter;
+  /// Current filter selection. Null means no filter (show all).
+  NoticeFilter? get selectedFilter;
 
-  /// Sets the current filter.
+  /// Sets the current filter. Passing the same filter toggles it off (null).
   void setFilter(NoticeFilter filter);
 }

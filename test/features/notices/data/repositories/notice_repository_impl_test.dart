@@ -119,13 +119,15 @@ void main() {
       expect(result2, isA<NoticeSuccess<void>>());
     });
 
-    test('filter default is all', () async {
-      expect(repository.selectedFilter, NoticeFilter.all);
+    test('filter default is null', () async {
+      expect(repository.selectedFilter, isNull);
     });
 
-    test('setFilter changes selected filter', () async {
+    test('setFilter toggles filter', () async {
       repository.setFilter(NoticeFilter.unread);
       expect(repository.selectedFilter, NoticeFilter.unread);
+      repository.setFilter(NoticeFilter.unread);
+      expect(repository.selectedFilter, isNull);
     });
 
     test('persisted read flags are merged on startup', () async {

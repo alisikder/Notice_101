@@ -88,6 +88,17 @@ class FakeRepository implements NoticeRepository {
   }
 
   @override
+  Future<NoticeResult<void>> markNoticeUnread(String noticeId) async {
+    saveCallCount++;
+    lastMarkedId = noticeId;
+    if (shouldFailSave || failSaveOnce) {
+      failSaveOnce = false;
+      return const NoticeError(SaveFailure());
+    }
+    return const NoticeSuccess(null);
+  }
+
+  @override
   Future<NoticeResult<void>> markAllNoticesRead() async {
     saveCallCount++;
     markAllCallCount++;
@@ -99,7 +110,7 @@ class FakeRepository implements NoticeRepository {
   }
 
   @override
-  NoticeFilter get selectedFilter => NoticeFilter.all;
+  NoticeFilter? get selectedFilter => NoticeFilter.all;
 
   @override
   void setFilter(NoticeFilter filter) {}

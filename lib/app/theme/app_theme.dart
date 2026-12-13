@@ -158,7 +158,7 @@ final ThemeData darkTheme = ThemeData(
       fontSize: 18,
     ),
     bodyLarge: TextStyle(color: Colors.white, fontSize: 16),
-    bodyMedium: TextStyle(color: AppColors.subtitleDark, fontSize: 14),
+    bodyMedium: TextStyle(color: Color(0xFFE0E0E0), fontSize: 14),
     labelLarge: TextStyle(
       color: Colors.white,
       fontWeight: FontWeight.w500,

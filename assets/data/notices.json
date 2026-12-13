@@ -8,7 +8,8 @@
       "body_en": "Tomorrow's Math class moves from 4 PM to 5 PM.",
       "body_bn": "আগামীর গণিত ক্লাস ৪টার বদলে ৫টায় হবে।",
       "published_at": "09:45:00",
-      "is_read": false
+      "is_read": false,
+      "link": "https://example.com/class-reschedule"
     },
     {
       "id": "n_002",
@@ -28,7 +29,8 @@
       "body_en": "Model Test 2 starts tomorrow at 10 AM. Be ready 10 minutes early.",
       "body_bn": "মডেল টেস্ট ২ আগামীকাল সকাল ১০টায় শুরু হবে। ১০ মিনিট আগে প্রস্তুত থাকুন।",
       "published_at": "16:00:01",
-      "is_read": false
+      "is_read": false,
+      "link": "https://example.com/exam-reminder"
     },
     {
       "id": "n_004",

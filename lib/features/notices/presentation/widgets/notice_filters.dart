@@ -4,6 +4,8 @@ import 'package:notice101/app/theme/app_spacing.dart';
 import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
 
 /// All / Unread filter chips plus category filter chips, all in a single row.
+///
+/// Chips are toggleable: clicking an already-selected chip deselects it.
 class NoticeFilters extends StatelessWidget {
   const NoticeFilters({
     super.key,
@@ -13,7 +15,9 @@ class NoticeFilters extends StatelessWidget {
     this.onCategoryChanged,
   });
 
-  final NoticeFilter filter;
+  /// Current filter. Null means no filter (show all).
+  /// Current filter. Null means no filter (show all).
+  final NoticeFilter? filter;
   final void Function(NoticeFilter) onFilterChanged;
   final String? category;
   final void Function(String?)? onCategoryChanged;

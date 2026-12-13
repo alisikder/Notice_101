@@ -12,6 +12,7 @@ void main() {
       'body_bn': 'আগামীর গণিত ক্লাস ৪টার বদলে ৫টায় হবে।',
       'published_at': '09:45:00',
       'is_read': false,
+      'link': null,
     };
 
     test('fromJson decodes all required fields', () {

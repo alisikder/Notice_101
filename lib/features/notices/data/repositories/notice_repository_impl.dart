@@ -14,7 +14,7 @@ class NoticeRepositoryImpl implements NoticeRepository {
 
   final MockNoticeApi api;
   final ReadStateStorage storage;
-  NoticeFilter _selectedFilter = NoticeFilter.all;
+  NoticeFilter? _selectedFilter;
   bool _storageMerged = false;
 
   @override
@@ -57,6 +57,19 @@ class NoticeRepositoryImpl implements NoticeRepository {
   }
 
   @override
+  Future<NoticeResult<void>> markNoticeUnread(String noticeId) async {
+    try {
+      await api.markUnread(noticeId);
+      await storage.markUnread(noticeId);
+      return const NoticeSuccess(null);
+    } on SaveApiException {
+      return const NoticeError(SaveFailure());
+    } catch (_) {
+      return const NoticeError(SaveFailure());
+    }
+  }
+
+  @override
   Future<NoticeResult<void>> markAllNoticesRead() async {
     try {
       await api.markAllRead();
@@ -72,11 +85,16 @@ class NoticeRepositoryImpl implements NoticeRepository {
   }
 
   @override
-  NoticeFilter get selectedFilter => _selectedFilter;
+  NoticeFilter? get selectedFilter => _selectedFilter;
 
   @override
   void setFilter(NoticeFilter filter) {
-    _selectedFilter = filter;
+    // Toggle: clicking the same filter deselects it (null = show all).
+    if (_selectedFilter == filter) {
+      _selectedFilter = null;
+    } else {
+      _selectedFilter = filter;
+    }
   }
 
   /// Merges persisted read flags from storage onto the mock API exactly once.

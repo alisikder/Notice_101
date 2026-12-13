@@ -84,6 +84,21 @@ class MockNoticeApi {
     return previouslyUnread.length;
   }
 
+  /// Mark a single notice as unread. Fails once if failNextSave is enabled.
+  Future<NoticeDto> markUnread(String id) async {
+    await _ensureInitialized();
+    if (failureController.consumeFailNextSave()) {
+      throw const SaveApiException('Simulated save failure');
+    }
+    await Future.delayed(delay);
+    final index = _notices.indexWhere((dto) => dto.id == id);
+    if (index == -1) {
+      throw NotFoundApiException('Notice not found: $id');
+    }
+    _readIds.remove(id);
+    return _notices[index].copyWith(isRead: false);
+  }
+
   /// Apply in-memory read flags to DTOs.
   List<NoticeDto> _applyReadFlags(List<NoticeDto> dtos) {
     return dtos.map((dto) {

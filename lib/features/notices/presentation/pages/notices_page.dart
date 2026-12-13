@@ -36,19 +36,19 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
     final state = ref.watch(noticeControllerProvider);
     final notifier = ref.read(noticeControllerProvider.notifier);
 
+    // Show snackbar for failed save with Retry.
     ref.listen(noticeControllerProvider, (previous, next) {
       if (next.pendingFailedAction != null &&
           previous?.pendingFailedAction != next.pendingFailedAction) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.tr('save_failed')),
-            action: SnackBarAction(
-              label: context.tr('retry_save'),
-              onPressed: notifier.retry,
-            ),
-          ),
-        );
+        _showSaveFailureSnackBar(context, notifier);
+      }
+    });
+
+    // Show undo snackbar for swipe actions.
+    ref.listen(noticeControllerProvider, (previous, next) {
+      if (next.pendingSwipeAction != null &&
+          previous?.pendingSwipeAction != next.pendingSwipeAction) {
+        _showSwipeUndoSnackBar(context, notifier);
       }
     });
 
@@ -128,6 +128,49 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
         }
         return _NoticesListView(state: state, notifier: notifier);
     }
+  }
+
+  void _showSaveFailureSnackBar(
+    BuildContext context,
+    NoticeController notifier,
+  ) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(context.tr('save_failed')),
+        action: SnackBarAction(
+          label: context.tr('retry_save'),
+          onPressed: notifier.retry,
+        ),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
+
+  void _showSwipeUndoSnackBar(BuildContext context, NoticeController notifier) {
+    final pending = ref.read(noticeControllerProvider).pendingSwipeAction;
+    if (pending == null) return;
+
+    final wasRead = pending.wasRead;
+    final actionText = wasRead
+        ? context.tr('undo_mark_unread')
+        : context.tr('undo_mark_read');
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          wasRead
+              ? context.tr('notice_marked_unread')
+              : context.tr('notice_marked_read'),
+        ),
+        action: SnackBarAction(
+          label: actionText,
+          onPressed: notifier.undoSwipe,
+        ),
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   void _showDebugDialog(BuildContext context, WidgetRef ref) {
@@ -212,7 +255,7 @@ class _LoadingView extends StatelessWidget {
     return ListView.builder(
       padding: const EdgeInsets.all(AppSpacing.pagePadding),
       itemCount: 4,
-      itemBuilder: (_, _) => const NoticeSkeleton(),
+      itemBuilder: (context, index) => const NoticeSkeleton(),
     );
   }
 }
@@ -231,7 +274,7 @@ class _NoticesListView extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header: All / Unread chips + unread count badge.
+        // Header: All / Unread filter chips + unread count badge.
         Padding(
           padding: const EdgeInsets.all(AppSpacing.pagePadding),
           child: Column(
@@ -276,6 +319,8 @@ class _NoticesListView extends ConsumerWidget {
                     }
                   },
                   onMarkRead: () => notifier.markNoticeRead(notice.id),
+                  onSwipeToggle: () => notifier.swipeToggleRead(notice.id),
+                  onUndoSwipe: () => notifier.undoSwipe(),
                 ),
               );
             },

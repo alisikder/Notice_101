@@ -1,4 +1,4 @@
-/// Filter for the notices list: All or Unread.
+/// Filter for the notices list: All, Unread, or null (no filter).
 enum NoticeFilter {
   all,
   unread;
