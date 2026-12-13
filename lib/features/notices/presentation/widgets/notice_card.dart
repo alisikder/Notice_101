@@ -188,7 +188,7 @@ class _NoticeCardState extends State<NoticeCard> {
                                         style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.darkText,
+                                          color: Color(0xFFE0E0E0),
                                         ),
                                       ),
                                     ),
@@ -211,7 +211,7 @@ class _NoticeCardState extends State<NoticeCard> {
                                     fontWeight: isRead
                                         ? FontWeight.w500
                                         : FontWeight.w700,
-                                    color: AppColors.darkText,
+                                    color: Color(0xFFE0E0E0),
                                   ),
                                 ),
                               ],
@@ -257,7 +257,7 @@ class _NoticeCardState extends State<NoticeCard> {
                                 widget.notice.bodyForLocale(locale),
                                 style: theme.textTheme.bodyLarge?.copyWith(
                                   height: 1.5,
-                                  color: AppColors.darkText,
+                                  color: Color(0xFFE0E0E0),
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.sm),
