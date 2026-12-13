@@ -53,11 +53,6 @@ class NoticeFilters extends StatelessWidget {
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.xs,
             children: [
-              FilterChip(
-                label: const Text('All'),
-                selected: category == null || category!.isEmpty,
-                onSelected: (_) => onCategoryChanged!(null),
-              ),
               ..._categories.entries.map((entry) {
                 final id = entry.key;
                 final label = context.tr(entry.value);

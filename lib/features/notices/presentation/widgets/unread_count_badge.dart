@@ -21,9 +21,11 @@ class UnreadCountBadge extends StatelessWidget {
             ? AppColors.primary.withValues(alpha: 0.1)
             : AppColors.paleCyan,
         borderRadius: const BorderRadius.all(Radius.circular(20)),
-        border: count > 0
-            ? Border.all(color: AppColors.primary.withValues(alpha: 0.3))
-            : null,
+        border: Border.all(
+          color: count > 0
+              ? AppColors.primary.withValues(alpha: 0.3)
+              : AppColors.divider,
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
