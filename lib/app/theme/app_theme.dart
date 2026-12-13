@@ -95,7 +95,7 @@ final ThemeData darkTheme = ThemeData(
     error: AppColors.errorDark,
     surface: AppColors.cardSurfaceDark,
     onPrimary: Colors.white,
-    onSurface: Colors.white,
+    onSurface: Color(0xFFE0E0E0),
   ),
   scaffoldBackgroundColor: AppColors.scaffoldDark,
   cardTheme: const CardThemeData(
@@ -148,19 +148,19 @@ final ThemeData darkTheme = ThemeData(
   ),
   textTheme: const TextTheme(
     displayLarge: TextStyle(
-      color: Colors.white,
+      color: Color(0xFFFFFFFF),
       fontWeight: FontWeight.bold,
       fontSize: 24,
     ),
     titleLarge: TextStyle(
-      color: Colors.white,
+      color: Color(0xFFE0E0E0),
       fontWeight: FontWeight.w600,
       fontSize: 18,
     ),
-    bodyLarge: TextStyle(color: Colors.white, fontSize: 16),
+    bodyLarge: TextStyle(color: Color(0xFFE0E0E0), fontSize: 16),
     bodyMedium: TextStyle(color: Color(0xFFE0E0E0), fontSize: 14),
     labelLarge: TextStyle(
-      color: Colors.white,
+      color: Color(0xFFE0E0E0),
       fontWeight: FontWeight.w500,
       fontSize: 14,
     ),
