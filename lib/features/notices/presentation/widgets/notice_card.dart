@@ -67,8 +67,10 @@ class _NoticeCardState extends State<NoticeCard> {
   void _onHorizontalDragEnd(DragEndDetails details) {
     // Threshold for triggering swipe action
     if (_dragX > 60) {
+      // Swiped right - mark as read
       widget.onMarkRead();
     } else if (_dragX < -60) {
+      // Swiped left - mark as unread
       widget.onMarkUnread();
     }
 
