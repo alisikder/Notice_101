@@ -184,10 +184,10 @@ class _NoticeCardState extends State<NoticeCard> {
                                       ),
                                       child: Text(
                                         _categoryLabel(context),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.darkText,
+                                          color: theme.colorScheme.onSurface,
                                         ),
                                       ),
                                     ),
@@ -196,7 +196,7 @@ class _NoticeCardState extends State<NoticeCard> {
                                       widget.notice.publishedAt,
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(
-                                        color: AppColors.subtitle,
+                                        color: theme.colorScheme.onSurface,
                                         fontSize: 12,
                                       ),
                                     ),
@@ -210,7 +210,7 @@ class _NoticeCardState extends State<NoticeCard> {
                                     fontWeight: isRead
                                         ? FontWeight.w500
                                         : FontWeight.w700,
-                                    color: AppColors.darkText,
+                                    color: theme.colorScheme.onSurface,
                                   ),
                                 ),
                               ],
@@ -256,7 +256,7 @@ class _NoticeCardState extends State<NoticeCard> {
                                 widget.notice.bodyForLocale(locale),
                                 style: theme.textTheme.bodyLarge?.copyWith(
                                   height: 1.5,
-                                  color: AppColors.darkText,
+                                  color: theme.colorScheme.onSurface,
                                 ),
                               ),
                               const SizedBox(height: AppSpacing.sm),
