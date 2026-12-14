@@ -3,11 +3,11 @@
 /// Implementations are kept out of the presentation layer. The repository
 /// merges persisted flags onto the bundled mock data at startup.
 abstract class ReadStateStorage {
-  /// Returns the set of notice IDs that have been marked read.
-  Future<Set<String>> getReadIds();
+  /// Returns stored read-state overrides keyed by notice ID.
+  Future<Map<String, bool>> getReadFlags();
 
-  /// Persists the given set of read notice IDs.
-  Future<void> saveReadIds(Set<String> readIds);
+  /// Persists read-state overrides keyed by notice ID.
+  Future<void> saveReadFlags(Map<String, bool> readFlags);
 
   /// Adds a single notice ID to the read set.
   Future<void> markRead(String noticeId);

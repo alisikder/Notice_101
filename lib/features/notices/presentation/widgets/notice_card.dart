@@ -16,16 +16,14 @@ class NoticeCard extends StatefulWidget {
     required this.isExpanded,
     required this.onTap,
     required this.onMarkRead,
-    required this.onSwipeToggle,
-    required this.onUndoSwipe,
+    required this.onMarkUnread,
   });
 
   final Notice notice;
   final bool isExpanded;
   final VoidCallback onTap;
   final VoidCallback onMarkRead;
-  final VoidCallback onSwipeToggle;
-  final VoidCallback onUndoSwipe;
+  final VoidCallback onMarkUnread;
 
   @override
   State<NoticeCard> createState() => _NoticeCardState();
@@ -69,11 +67,9 @@ class _NoticeCardState extends State<NoticeCard> {
   void _onHorizontalDragEnd(DragEndDetails details) {
     // Threshold for triggering swipe action
     if (_dragX > 60) {
-      // Swiped right - mark as read
       widget.onMarkRead();
     } else if (_dragX < -60) {
-      // Swiped left - mark as unread
-      widget.onSwipeToggle();
+      widget.onMarkUnread();
     }
 
     // Animate back to center
@@ -145,8 +141,8 @@ class _NoticeCardState extends State<NoticeCard> {
                             height: 40,
                             decoration: BoxDecoration(
                               color: isRead
-                                  ? AppColors.divider
-                                  : AppColors.primary.withValues(alpha: 0.14),
+                                  ? theme.colorScheme.surfaceContainerHighest
+                                  : theme.colorScheme.primaryContainer,
                               borderRadius: const BorderRadius.all(
                                 Radius.circular(12),
                               ),
@@ -154,8 +150,8 @@ class _NoticeCardState extends State<NoticeCard> {
                             child: Icon(
                               _iconForCategory(context),
                               color: isRead
-                                  ? AppColors.subtitle
-                                  : AppColors.primary,
+                                  ? theme.colorScheme.onSurfaceVariant
+                                  : theme.colorScheme.primary,
                               size: 20,
                             ),
                           ),
@@ -175,9 +171,12 @@ class _NoticeCardState extends State<NoticeCard> {
                                       ),
                                       decoration: BoxDecoration(
                                         color: isRead
-                                            ? AppColors.divider
-                                            : AppColors.primary
-                                                .withValues(alpha: 0.12),
+                                            ? theme
+                                                  .colorScheme
+                                                  .surfaceContainerHighest
+                                            : theme
+                                                  .colorScheme
+                                                  .primaryContainer,
                                         borderRadius: const BorderRadius.all(
                                           Radius.circular(12),
                                         ),
@@ -187,7 +186,13 @@ class _NoticeCardState extends State<NoticeCard> {
                                         style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: theme.colorScheme.onSurface,
+                                          color: isRead
+                                              ? theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant
+                                              : theme
+                                                    .colorScheme
+                                                    .onPrimaryContainer,
                                         ),
                                       ),
                                     ),
@@ -196,9 +201,9 @@ class _NoticeCardState extends State<NoticeCard> {
                                       widget.notice.publishedAt,
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(
-                                        color: theme.colorScheme.onSurface,
-                                        fontSize: 12,
-                                      ),
+                                            color: theme.colorScheme.onSurface,
+                                            fontSize: 12,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -223,7 +228,7 @@ class _NoticeCardState extends State<NoticeCard> {
                                 Container(
                                   width: 8,
                                   height: 8,
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     color: AppColors.unreadIndicator,
                                     shape: BoxShape.circle,
                                   ),
@@ -231,10 +236,10 @@ class _NoticeCardState extends State<NoticeCard> {
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(
                                   context.tr('unread_label'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.primary,
+                                    color: theme.colorScheme.primary,
                                   ),
                                 ),
                               ],
@@ -266,17 +271,17 @@ class _NoticeCardState extends State<NoticeCard> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.attachment,
                                       size: 16,
-                                      color: AppColors.primary,
+                                      color: theme.colorScheme.primary,
                                     ),
                                     const SizedBox(width: AppSpacing.xs),
-                                    const Text(
-                                      'Attachment',
+                                    Text(
+                                      context.tr('attachment'),
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: AppColors.primary,
+                                        color: theme.colorScheme.primary,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -290,8 +295,9 @@ class _NoticeCardState extends State<NoticeCard> {
                                     Container(
                                       width: 8,
                                       height: 8,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.subtitle,
+                                      decoration: BoxDecoration(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
@@ -300,7 +306,8 @@ class _NoticeCardState extends State<NoticeCard> {
                                       context.tr('read_label'),
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: AppColors.subtitle,
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                   ],

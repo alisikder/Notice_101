@@ -23,17 +23,13 @@ class MockNoticeApi {
   final DebugFailureController failureController;
 
   List<NoticeDto> _notices = [];
-  final Set<String> _readIds = {};
+  final Map<String, bool> _readFlags = {};
 
   bool _isInitialized = false;
 
   /// Load notices from the JSON asset and mark unread ones.
   Future<void> _ensureInitialized() async {
     if (_isInitialized) return;
-    if (failureController.consumeFailNextLoad()) {
-      throw const LoadApiException('Simulated load failure');
-    }
-    await Future.delayed(delay);
     final jsonString = await rootBundle.loadString('assets/data/notices.json');
     final decoded = jsonDecode(jsonString) as Map<String, dynamic>;
     final list = decoded['notices'] as List<dynamic>;
@@ -45,14 +41,22 @@ class MockNoticeApi {
 
   /// All notices (with current in-memory read flags applied).
   Future<List<NoticeDto>> fetchAll() async {
+    if (failureController.consumeFailNextLoad()) {
+      throw const LoadApiException('Simulated load failure');
+    }
     await _ensureInitialized();
+    await Future.delayed(delay);
     return _applyReadFlags(_notices);
   }
 
   /// Only unread notices (is_read == false).
   Future<List<NoticeDto>> fetchUnread() async {
+    if (failureController.consumeFailNextLoad()) {
+      throw const LoadApiException('Simulated load failure');
+    }
     await _ensureInitialized();
-    return _applyReadFlags(_notices.where((dto) => !dto.isRead).toList());
+    await Future.delayed(delay);
+    return _applyReadFlags(_notices).where((dto) => !dto.isRead).toList();
   }
 
   /// Mark a single notice as read. Fails once if failNextSave is enabled.
@@ -66,7 +70,7 @@ class MockNoticeApi {
     if (index == -1) {
       throw NotFoundApiException('Notice not found: $id');
     }
-    _readIds.add(id);
+    _readFlags[id] = true;
     return _notices[index].copyWith(isRead: true);
   }
 
@@ -77,9 +81,11 @@ class MockNoticeApi {
       throw const SaveApiException('Simulated save failure');
     }
     await Future.delayed(delay);
-    final previouslyUnread = _notices.where((dto) => !dto.isRead).toList();
+    final previouslyUnread = _applyReadFlags(_notices)
+        .where((dto) => !dto.isRead)
+        .toList();
     for (final dto in previouslyUnread) {
-      _readIds.add(dto.id);
+      _readFlags[dto.id] = true;
     }
     return previouslyUnread.length;
   }
@@ -95,35 +101,35 @@ class MockNoticeApi {
     if (index == -1) {
       throw NotFoundApiException('Notice not found: $id');
     }
-    _readIds.remove(id);
+    _readFlags[id] = false;
     return _notices[index].copyWith(isRead: false);
   }
 
-  /// Apply in-memory read flags to DTOs.
+  /// Apply in-memory read overrides to DTOs.
   List<NoticeDto> _applyReadFlags(List<NoticeDto> dtos) {
     return dtos.map((dto) {
-      if (_readIds.contains(dto.id)) {
-        return dto.copyWith(isRead: true);
-      }
-      return dto;
+      final isRead = _readFlags[dto.id];
+      return isRead == null ? dto : dto.copyWith(isRead: isRead);
     }).toList();
   }
 
-  /// Apply persisted read IDs to in-memory state (called on app startup).
-  void applyPersistedReadIds(Set<String> readIds) {
-    _readIds.addAll(readIds);
+  /// Apply persisted read overrides to in-memory state at app startup.
+  void applyPersistedReadFlags(Map<String, bool> readFlags) {
+    _readFlags.addAll(readFlags);
   }
 
   /// Reset all in-memory read flags (for testing).
   void resetReadFlags() {
-    _readIds.clear();
-    _notices = _notices.map((dto) => dto.copyWith(isRead: false)).toList();
+    _readFlags.clear();
   }
 
   /// Get the current count of unread notices.
   int get unreadCount {
-    return _notices.where((dto) => !_readIds.contains(dto.id)).length;
+    return _applyReadFlags(_notices).where((dto) => !dto.isRead).length;
   }
+
+  List<String> get noticeIds =>
+      List.unmodifiable(_notices.map((dto) => dto.id));
 }
 
 /// Thrown when a simulated load failure occurs.

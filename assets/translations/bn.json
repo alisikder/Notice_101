@@ -29,5 +29,11 @@
   "notice_marked_read": "নোটিস পঠিত হিসেবে চিহ্নিত",
   "notice_marked_unread": "নোটিস অপঠিত হিসেবে চিহ্নিত",
   "undo_mark_read": "প্রত্যাহার করুন",
-  "undo_mark_unread": "প্রত্যাহার করুন"
+  "undo_mark_unread": "প্রত্যাহার করুন",
+  "attachment": "সংযুক্তি",
+  "assessment_debug_controls": "মূল্যায়ন যাচাই নিয়ন্ত্রণ",
+  "debug_fail_next_load": "পরবর্তী লোড একবার ব্যর্থ করুন",
+  "debug_fail_next_save": "পরবর্তী সংরক্ষণ একবার ব্যর্থ করুন",
+  "debug_reload_slow": "৫ সেকেন্ডের বিলম্বে আবার লোড করুন",
+  "debug_show_empty": "খালি অবস্থা দেখান"
 }

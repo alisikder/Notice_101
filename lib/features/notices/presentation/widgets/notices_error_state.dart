@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:notice101/app/theme/app_colors.dart';
 import 'package:notice101/app/theme/app_spacing.dart';
 import 'package:notice101/features/notices/domain/entities/notice_failure.dart';
 
@@ -23,13 +22,14 @@ class NoticesErrorState extends StatelessWidget {
               width: 96,
               height: 96,
               decoration: BoxDecoration(
-                color: AppColors.errorRed.withValues(alpha: 0.10),
+                color: Theme.of(context).colorScheme.error
+                    .withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.error_outline,
                 size: 48,
-                color: AppColors.errorRed,
+                color: Theme.of(context).colorScheme.error,
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -37,15 +37,16 @@ class NoticesErrorState extends StatelessWidget {
               context.tr('error_title'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.darkText,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
               context.tr('error_subtitle'),
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.subtitle),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.xxl),
@@ -56,8 +57,8 @@ class NoticesErrorState extends StatelessWidget {
                 icon: const Icon(Icons.refresh, size: 18),
                 label: Text(context.tr('retry')),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                     vertical: AppSpacing.sm,

@@ -60,11 +60,11 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
         ),
         centerTitle: false,
         actions: [
-          // Mark all read — disabled when nothing is unread or saving all.
+          // Mark all read — disabled while any read-state save is in flight.
           IconButton(
             icon: const Icon(Icons.mark_email_read),
             tooltip: context.tr('mark_all_read'),
-            onPressed: state.isSavingAll || state.unreadCount == 0
+            onPressed: state.isAnySaving || state.unreadCount == 0
                 ? null
                 : () => notifier.markAllNoticesRead(),
           ),
@@ -110,20 +110,26 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
       case NoticeStatus.loading:
         return _LoadingView();
       case NoticeStatus.error:
-        return NoticesErrorState(
-          onRetry: () => notifier.load(),
-          error: state.loadError,
+        return _ScrollableFeedbackView(
+          child: NoticesErrorState(
+            onRetry: () => notifier.load(),
+            error: state.loadError,
+          ),
         );
       case NoticeStatus.empty:
-        return NoticesEmptyState(
-          filter: state.selectedFilter,
-          category: state.selectedCategory,
+        return _ScrollableFeedbackView(
+          child: NoticesEmptyState(
+            filter: state.selectedFilter,
+            category: state.selectedCategory,
+          ),
         );
       case NoticeStatus.data:
         if (state.notices.isEmpty) {
-          return NoticesEmptyState(
-            filter: state.selectedFilter,
-            category: state.selectedCategory,
+          return _ScrollableFeedbackView(
+            child: NoticesEmptyState(
+              filter: state.selectedFilter,
+              category: state.selectedCategory,
+            ),
           );
         }
         return _NoticesListView(state: state, notifier: notifier);
@@ -177,36 +183,38 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Assessment debug controls'),
+        title: Text(dialogContext.tr('assessment_debug_controls')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              title: const Text('Fail next load once'),
+              title: Text(dialogContext.tr('debug_fail_next_load')),
               onTap: () {
                 ref.read(debugFailureControllerProvider).enableFailNextLoad();
                 Navigator.pop(dialogContext);
               },
             ),
             ListTile(
-              title: const Text('Fail next save once'),
+              title: Text(dialogContext.tr('debug_fail_next_save')),
               onTap: () {
                 ref.read(debugFailureControllerProvider).enableFailNextSave();
                 Navigator.pop(dialogContext);
               },
             ),
             ListTile(
-              title: const Text('Reload with 5-second delay'),
+              title: Text(dialogContext.tr('debug_reload_slow')),
               onTap: () {
                 Navigator.pop(dialogContext);
                 ref.read(noticeControllerProvider.notifier).refresh();
               },
             ),
             ListTile(
-              title: const Text('Show empty state'),
+              title: Text(dialogContext.tr('debug_show_empty')),
               onTap: () {
                 Navigator.pop(dialogContext);
-                ref.read(noticeControllerProvider.notifier).load();
+                ref
+                    .read(noticeControllerProvider.notifier)
+                    .setEmptyForVerification();
               },
             ),
           ],
@@ -241,6 +249,22 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ScrollableFeedbackView extends StatelessWidget {
+  const _ScrollableFeedbackView({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [SizedBox(height: constraints.maxHeight, child: child)],
       ),
     );
   }
@@ -300,31 +324,40 @@ class _NoticesListView extends ConsumerWidget {
         ),
         // List of cards.
         Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.pagePadding,
-            ),
-            itemCount: visible.length,
-            itemBuilder: (context, index) {
-              final notice = visible[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
-                child: NoticeCard(
-                  notice: notice,
-                  isExpanded: state.expandedNoticeId == notice.id,
-                  onTap: () {
-                    notifier.toggleExpand(notice.id);
-                    if (!notice.isRead) {
-                      notifier.markNoticeRead(notice.id);
-                    }
+          child: visible.isEmpty
+              ? _ScrollableFeedbackView(
+                  child: NoticesEmptyState(
+                    filter: state.selectedFilter,
+                    category: state.selectedCategory,
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.pagePadding,
+                  ),
+                  itemCount: visible.length,
+                  itemBuilder: (context, index) {
+                    final notice = visible[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        bottom: AppSpacing.itemGap,
+                      ),
+                      child: NoticeCard(
+                        notice: notice,
+                        isExpanded: state.expandedNoticeId == notice.id,
+                        onTap: () {
+                          notifier.toggleExpand(notice.id);
+                          if (!notice.isRead) {
+                            notifier.markNoticeRead(notice.id);
+                          }
+                        },
+                        onMarkRead: () => notifier.swipeMarkRead(notice.id),
+                        onMarkUnread: () =>
+                            notifier.markNoticeUnread(notice.id),
+                      ),
+                    );
                   },
-                  onMarkRead: () => notifier.markNoticeRead(notice.id),
-                  onSwipeToggle: () => notifier.swipeToggleRead(notice.id),
-                  onUndoSwipe: () => notifier.undoSwipe(),
                 ),
-              );
-            },
-          ),
         ),
       ],
     );

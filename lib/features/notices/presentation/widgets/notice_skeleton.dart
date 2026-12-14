@@ -8,8 +8,12 @@ class NoticeSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final skeletonColor = theme.brightness == Brightness.light
+        ? AppColors.divider
+        : AppColors.dividerDark;
     return Card(
-      color: AppColors.paleCyan,
+      color: theme.colorScheme.surface,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -23,7 +27,7 @@ class NoticeSkeleton extends StatelessWidget {
                   width: 88,
                   height: 20,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: skeletonColor,
                     borderRadius: const BorderRadius.all(Radius.circular(10)),
                   ),
                 ),
@@ -33,7 +37,7 @@ class NoticeSkeleton extends StatelessWidget {
                   width: double.infinity,
                   height: 18,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: skeletonColor,
                     borderRadius: const BorderRadius.all(Radius.circular(9)),
                   ),
                 ),
@@ -43,7 +47,7 @@ class NoticeSkeleton extends StatelessWidget {
                   width: 64,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: skeletonColor,
                     borderRadius: const BorderRadius.all(Radius.circular(7)),
                   ),
                 ),
@@ -60,7 +64,7 @@ class NoticeSkeleton extends StatelessWidget {
                   width: double.infinity,
                   height: 16,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: skeletonColor,
                     borderRadius: const BorderRadius.all(Radius.circular(8)),
                   ),
                 ),
@@ -69,7 +73,7 @@ class NoticeSkeleton extends StatelessWidget {
                   width: 72,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: AppColors.divider,
+                    color: skeletonColor,
                     borderRadius: const BorderRadius.all(Radius.circular(7)),
                   ),
                 ),

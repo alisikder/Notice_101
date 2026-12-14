@@ -9,30 +9,31 @@ import 'package:notice101/features/notices/presentation/controllers/notice_contr
 
 class InMemoryReadStateStorage implements ReadStateStorage {
   InMemoryReadStateStorage();
-  final Set<String> _ids = {};
+  final Map<String, bool> _flags = {};
 
   @override
-  Future<Set<String>> getReadIds() async => _ids.toSet();
+  Future<Map<String, bool>> getReadFlags() async => Map.of(_flags);
 
   @override
-  Future<void> saveReadIds(Set<String> readIds) async {
-    _ids.clear();
-    _ids.addAll(readIds);
+  Future<void> saveReadFlags(Map<String, bool> readFlags) async {
+    _flags
+      ..clear()
+      ..addAll(readFlags);
   }
 
   @override
   Future<void> markRead(String noticeId) async {
-    _ids.add(noticeId);
+    _flags[noticeId] = true;
   }
 
   @override
   Future<void> markUnread(String noticeId) async {
-    _ids.remove(noticeId);
+    _flags[noticeId] = false;
   }
 
   @override
   Future<void> clear() async {
-    _ids.clear();
+    _flags.clear();
   }
 }
 
@@ -161,6 +162,20 @@ void main() {
       expect(controller.state.loadError, isA<LoadFailure>());
     });
 
+    test(
+      'verification empty state clears filters and loaded notices',
+      () async {
+        await controller.load();
+        controller.setFilter(NoticeFilter.unread);
+
+        controller.setEmptyForVerification();
+
+        expect(controller.state.status, NoticeStatus.empty);
+        expect(controller.state.notices, isEmpty);
+        expect(controller.state.selectedFilter, isNull);
+      },
+    );
+
     test('refresh works after load', () async {
       await controller.load();
       expect(controller.state.isRefreshing, isFalse);
@@ -177,9 +192,17 @@ void main() {
 
     test('filter changes visible notices', () async {
       await controller.load();
+      controller.setCategory('classes');
       controller.setFilter(NoticeFilter.unread);
       expect(controller.state.selectedFilter, NoticeFilter.unread);
+      expect(controller.state.selectedCategory, 'classes');
       expect(controller.state.visibleNotices.length, 1);
+    });
+
+    test('selected filter can be toggled off', () async {
+      controller.setFilter(NoticeFilter.unread);
+      controller.setFilter(NoticeFilter.unread);
+      expect(controller.state.selectedFilter, isNull);
     });
 
     test('toggle expand in place', () async {
@@ -244,6 +267,72 @@ void main() {
 
       // Save should only have been called once
       expect(repository.saveCallCount, 1);
+    });
+
+    test('mark-all is ignored while a mark-one save is in flight', () async {
+      await controller.load();
+      final unreadId = controller.state.notices.firstWhere((n) => !n.isRead).id;
+
+      final markOne = controller.markNoticeRead(unreadId);
+      await controller.markAllNoticesRead();
+
+      expect(repository.markAllCallCount, 0);
+      await markOne;
+      expect(controller.state.unreadCount, 0);
+    });
+
+    test('mark-one is ignored while mark-all is in flight', () async {
+      await controller.load();
+      final unreadId = controller.state.notices.firstWhere((n) => !n.isRead).id;
+
+      final markAll = controller.markAllNoticesRead();
+      await controller.markNoticeRead(unreadId);
+
+      expect(repository.markAllCallCount, 1);
+      expect(repository.lastMarkedId, isNull);
+      await markAll;
+      expect(controller.state.unreadCount, 0);
+    });
+
+    test('swipe mark-unread persists its state and can be undone', () async {
+      await controller.load();
+      final readId = controller.state.notices.firstWhere((n) => n.isRead).id;
+
+      await controller.markNoticeUnread(readId);
+      expect(
+        controller.state.notices.firstWhere((n) => n.id == readId).isRead,
+        isFalse,
+      );
+      expect(controller.state.pendingSwipeAction?.noticeId, readId);
+
+      await controller.undoSwipe();
+      expect(
+        controller.state.notices.firstWhere((n) => n.id == readId).isRead,
+        isTrue,
+      );
+      expect(controller.state.pendingSwipeAction, isNull);
+    });
+
+    test('failed swipe undo can be retried', () async {
+      await controller.load();
+      final readId = controller.state.notices.firstWhere((n) => n.isRead).id;
+      await controller.markNoticeUnread(readId);
+
+      repository.shouldFailSave = true;
+      await controller.undoSwipe();
+      expect(controller.state.pendingFailedAction?.type, 'undoSwipe');
+      expect(
+        controller.state.notices.firstWhere((n) => n.id == readId).isRead,
+        isFalse,
+      );
+
+      repository.shouldFailSave = false;
+      await controller.retry();
+      expect(
+        controller.state.notices.firstWhere((n) => n.id == readId).isRead,
+        isTrue,
+      );
+      expect(controller.state.pendingFailedAction, isNull);
     });
 
     test('optimistic mark-all sets count to zero immediately', () async {

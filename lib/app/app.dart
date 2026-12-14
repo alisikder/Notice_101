@@ -18,6 +18,7 @@ class Notice101App extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     return MaterialApp.router(
       title: 'Notice 101',
+      debugShowCheckedModeBanner: false,
       routerConfig: router,
       localizationsDelegates: context.localizationDelegates,
       supportedLocales: context.supportedLocales,

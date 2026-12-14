@@ -24,26 +24,40 @@ class NoticeFilters extends StatelessWidget {
 
   /// Category labels keyed by category id.
   static const Map<String, String> _categories = {
-    'classes': 'classes',
-    'general': 'general',
-    'exams': 'exams',
+    'classes': 'category_classes',
+    'general': 'category_general',
+    'exams': 'category_exams',
   };
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final allSelected = filter != NoticeFilter.unread;
     return Wrap(
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.xs,
       children: [
         // All / Unread filter chips.
         FilterChip(
-          label: Text(context.tr('filter_all')),
-          selected: filter == NoticeFilter.all,
+          label: Text(
+            context.tr('filter_all'),
+            style: TextStyle(
+              color: allSelected ? colors.onPrimary : colors.onSurface,
+            ),
+          ),
+          selected: allSelected,
           onSelected: (_) => onFilterChanged(NoticeFilter.all),
         ),
         const SizedBox(width: AppSpacing.sm),
         FilterChip(
-          label: Text(context.tr('filter_unread')),
+          label: Text(
+            context.tr('filter_unread'),
+            style: TextStyle(
+              color: filter == NoticeFilter.unread
+                  ? colors.onPrimary
+                  : colors.onSurface,
+            ),
+          ),
           selected: filter == NoticeFilter.unread,
           onSelected: (_) => onFilterChanged(NoticeFilter.unread),
         ),
@@ -51,10 +65,18 @@ class NoticeFilters extends StatelessWidget {
         ..._categories.entries.map((entry) {
           final id = entry.key;
           final label = context.tr(entry.value);
+          final isSelected = category == id;
           return FilterChip(
-            label: Text(label),
-            selected: category == id,
-            onSelected: (_) => onCategoryChanged!(id),
+            label: Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? colors.onPrimary : colors.onSurface,
+              ),
+            ),
+            selected: isSelected,
+            onSelected: onCategoryChanged == null
+                ? null
+                : (_) => onCategoryChanged!(isSelected ? null : id),
           );
         }),
       ],

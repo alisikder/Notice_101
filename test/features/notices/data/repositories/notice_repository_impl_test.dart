@@ -10,30 +10,31 @@ import 'package:notice101/features/notices/domain/repositories/notice_repository
 
 class InMemoryReadStateStorage implements ReadStateStorage {
   InMemoryReadStateStorage();
-  final Set<String> _ids = {};
+  final Map<String, bool> _flags = {};
 
   @override
-  Future<Set<String>> getReadIds() async => _ids.toSet();
+  Future<Map<String, bool>> getReadFlags() async => Map.of(_flags);
 
   @override
-  Future<void> saveReadIds(Set<String> readIds) async {
-    _ids.clear();
-    _ids.addAll(readIds);
+  Future<void> saveReadFlags(Map<String, bool> readFlags) async {
+    _flags
+      ..clear()
+      ..addAll(readFlags);
   }
 
   @override
   Future<void> markRead(String noticeId) async {
-    _ids.add(noticeId);
+    _flags[noticeId] = true;
   }
 
   @override
   Future<void> markUnread(String noticeId) async {
-    _ids.remove(noticeId);
+    _flags[noticeId] = false;
   }
 
   @override
   Future<void> clear() async {
-    _ids.clear();
+    _flags.clear();
   }
 }
 
@@ -159,8 +160,28 @@ void main() {
       expect(result, isA<NoticeError<void>>());
 
       // Notice should still be unread in storage
-      final storedIds = await storage.getReadIds();
-      expect(storedIds, isNot(contains(unreadId)));
+      final storedFlags = await storage.getReadFlags();
+      expect(storedFlags[unreadId], isNot(true));
+    });
+
+    test('persisted unread override survives a new repository', () async {
+      final result = await repository.getNotices();
+      final notices = (result as NoticeSuccess<List<Notice>>).data;
+      final readId = notices.firstWhere((notice) => notice.isRead).id;
+
+      await repository.markNoticeUnread(readId);
+
+      final api2 = MockNoticeApi(
+        delay: Duration.zero,
+        failureController: DebugFailureController(),
+      );
+      final repo2 = NoticeRepositoryImpl(api2, storage);
+      final restarted = await repo2.getNotices();
+      final notice = (restarted as NoticeSuccess<List<Notice>>).data.firstWhere(
+        (notice) => notice.id == readId,
+      );
+
+      expect(notice.isRead, isFalse);
     });
   });
 }

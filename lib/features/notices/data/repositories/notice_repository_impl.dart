@@ -74,8 +74,7 @@ class NoticeRepositoryImpl implements NoticeRepository {
     try {
       await api.markAllRead();
       // Persist all notice IDs as read after successful mark-all.
-      final all = await api.fetchAll();
-      await storage.saveReadIds(all.map((dto) => dto.id).toSet());
+      await storage.saveReadFlags({for (final id in api.noticeIds) id: true});
       return const NoticeSuccess(null);
     } on SaveApiException {
       return const NoticeError(SaveFailure());
@@ -100,8 +99,8 @@ class NoticeRepositoryImpl implements NoticeRepository {
   /// Merges persisted read flags from storage onto the mock API exactly once.
   Future<void> _mergeStorageOnce() async {
     if (_storageMerged) return;
-    final persistedIds = await storage.getReadIds();
-    api.applyPersistedReadIds(persistedIds);
+    final persistedFlags = await storage.getReadFlags();
+    api.applyPersistedReadFlags(persistedFlags);
     _storageMerged = true;
   }
 }

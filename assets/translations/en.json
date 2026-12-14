@@ -29,5 +29,11 @@
   "notice_marked_read": "Notice marked as read",
   "notice_marked_unread": "Notice marked as unread",
   "undo_mark_read": "Undo",
-  "undo_mark_unread": "Undo"
+  "undo_mark_unread": "Undo",
+  "attachment": "Attachment",
+  "assessment_debug_controls": "Assessment debug controls",
+  "debug_fail_next_load": "Fail next load once",
+  "debug_fail_next_save": "Fail next save once",
+  "debug_reload_slow": "Reload with 5-second delay",
+  "debug_show_empty": "Show empty state"
 }

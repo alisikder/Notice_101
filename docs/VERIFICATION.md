@@ -1,28 +1,18 @@
 # Notice 101 — Verification Status
 
-## Automated verification
+## Automated and build verification
 
-- Device available: Pixel 7-class Android emulator (`sdk gphone16k x86 64`, Android 17, API 37)
+- Flutter stable 3.47.8 / Dart 3.13.7.
 - `flutter analyze`: passed with no issues.
-- `flutter test`: passed, 56 tests.
-- Emulator launch: successful.
-- `flutter build apk --debug`: FAILED at `:shared_preferences_android:compileDebugKotlin` — Kotlin incremental-cache compilation across the Windows `C:` package cache and project `D:` root. No APK produced.
-- `flutter run -d emulator-5554`: FAILED — "Building with plugins requires symlink support" (Windows Developer Mode not enabled).
+- `flutter test`: passed, 69 tests.
+- `dart format --output=none --set-exit-if-changed lib test`: passed.
+- `flutter build apk --debug`: passed; output is `build/app/outputs/flutter-apk/app-debug.apk`.
+- `flutter build windows --debug`: passed; output is `build/windows/x64/runner/Debug/notice101.exe`.
+- Android debug APK installed directly with `adb` and launched on `emulator-5554` (Android 17 / API 37).
 
-## Runtime verification limitation
+## Live runtime evidence
 
-No screenshots or recording are marked as manually verified until the app successfully launches on the emulator and each state is captured live.
-
-The emulator launches successfully, but the app's debug build process is blocked by environmental issues:
-
-- Known failure: `:shared_preferences_android:compileDebugKotlin`
-- Symptom: `Could not close incremental caches`
-- Cause reported by Kotlin: cache inputs are rooted in `C:\Users\MT\AppData\Local\Pub\Cache` while the project root is `D:\notice101`
-- Windows developer symlink support may also be required when plugins are built
-
-## Evidence paths required
-
-Create and verify these live files before marking Phase 9 complete:
+These are captures from the running Android emulator, not mock or staged images:
 
 - `docs/screenshots/01-notices.png`
 - `docs/screenshots/02-notice-expanded.png`
@@ -33,6 +23,17 @@ Create and verify these live files before marking Phase 9 complete:
 - `docs/screenshots/07-unread-empty.png`
 - `docs/screenshots/08-bangla.png`
 - `docs/screenshots/09-dark-mode.png`
-- `docs/recording/notice-101-demo.mp4`
+- `docs/recording/notice-101-demo.mp4` — live emulator walkthrough; duration verified as 41.0 seconds (11 seconds longer than the 30-second target).
 
-Do not replace missing evidence with screenshots of unit tests or mock/staged HTML.
+The captures cover the notice list, expanded card, optimistic-save rollback, loading, general empty, load error/retry, unread-empty, Bangla localization, and dark theme. The recording is genuine emulator output; its duration is slightly over the requested 30 seconds.
+
+## Manual persistence check
+
+Marked all notices read, force-stopped and relaunched the app, waited for the initial load, then selected Unread. The empty unread state remained, confirming the read state was persisted across the process restart.
+
+## Limitations and known gaps
+
+- The mock API is in-process; airplane mode does not interrupt it, so real offline/network behavior was not verified.
+- The locked Riverpod generator/analyzer combination crashes on Dart 3.13 (`Missing implementation of visitDotShorthandPropertyAccess`). The app therefore continues to use classic `StateNotifierProvider` and a hand-written immutable entity instead of generated Riverpod/Freezed code.
+- The earlier `flutter run` attempt reported Windows plugin symlink support issues. The debug APK itself now builds successfully and was installed/launched directly with `adb`.
+- The app uses bundled mock data; this review verifies the implemented app behavior and listed assessment flows, not a production backend.

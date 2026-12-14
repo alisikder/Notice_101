@@ -407,3 +407,21 @@ Environment limitation (not a code issue):
   1. Windows Developer Mode / symlink support ("Building with plugins requires symlink support")
   2. Kotlin incremental-cache failure in `shared_preferences_android` across C: cache and D: project root
 - No live screenshots or 30-second recording were created or claimed. Runtime evidence remains NOT VERIFIED. Documented in docs/VERIFICATION.md and docs/FINAL_AUDIT.md.
+
+---
+
+## Prompt 12 — Full adversarial assessment review and evidence completion
+
+```
+Review the full Flutter project against docs/Assessment Brief.md and its PDF. Audit functional behavior and assessment coverage adversarially, fix defects within scope, run automated checks and platform builds, and capture genuine emulator evidence. Update verification/audit documentation and disclose any remaining gaps.
+```
+
+**Review and evidence completed.** Fixed controller/state, filtering, empty/error handling, mock API behavior, persistence, retry/undo, localization, and theme issues; added focused regression tests. Captured nine live emulator screenshots, a 41-second walkthrough recording (11 seconds over the 30-second target), and manually checked read-state persistence across an app-process restart.
+
+- `flutter analyze`: passed with no issues.
+- `flutter test`: 69 tests passed.
+- Dart format check: passed.
+- `flutter build apk --debug`: passed; APK launched on emulator using direct `adb` install.
+- `flutter build windows --debug`: passed.
+- Remaining caveats: the locked code generator crashes on Dart 3.13, so Riverpod/Freezed code generation is not used; the in-process mock cannot validate airplane-mode/network behavior.
+- Updated `README.md`, `docs/VERIFICATION.md`, and `docs/FINAL_AUDIT.md` with verified results and limitations.

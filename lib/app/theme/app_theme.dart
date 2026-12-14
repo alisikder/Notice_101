@@ -94,7 +94,7 @@ final ThemeData darkTheme = ThemeData(
     secondary: AppColors.primaryDark,
     error: AppColors.errorDark,
     surface: AppColors.cardSurfaceDark,
-    onPrimary: Colors.white,
+    onPrimary: AppColors.darkText,
     onSurface: Color(0xFFE0E0E0),
   ),
   scaffoldBackgroundColor: AppColors.scaffoldDark,

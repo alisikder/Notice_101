@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:notice101/app/theme/app_colors.dart';
 import 'package:notice101/app/theme/app_spacing.dart';
 import 'package:notice101/features/notices/domain/entities/notice_filter.dart';
 
@@ -16,7 +15,7 @@ class NoticesEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUnreadEmpty = filter == NoticeFilter.unread;
     final isCategoryEmpty = category?.isNotEmpty == true;
-    final showAllCaughtUp = isUnreadEmpty && !isCategoryEmpty;
+    final showAllCaughtUp = isUnreadEmpty;
 
     return Center(
       child: Padding(
@@ -29,7 +28,7 @@ class NoticesEmptyState extends StatelessWidget {
                   ? Icons.check_circle
                   : (isCategoryEmpty ? Icons.category : Icons.inbox_outlined),
               size: 80,
-              color: AppColors.subtitle,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
@@ -38,7 +37,7 @@ class NoticesEmptyState extends StatelessWidget {
                   : context.tr('no_notices'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: AppColors.darkText,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
               textAlign: TextAlign.center,
             ),
@@ -47,8 +46,9 @@ class NoticesEmptyState extends StatelessWidget {
               showAllCaughtUp
                   ? context.tr('all_caught_up_subtitle')
                   : context.tr('no_notices_subtitle'),
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.subtitle),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
               textAlign: TextAlign.center,
             ),
           ],

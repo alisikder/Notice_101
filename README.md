@@ -18,6 +18,9 @@ A polished, single-screen Flutter student notice board built as a mock-only asse
 - Error state with Retry
 - Light and dark themes
 - English and Bangla locale switch
+- Optional category filters
+- Swipe to mark read/unread with Undo
+- Attachment chip when a notice has a link
 - Deterministic one-shot load/save failure controls
 - No real API, API key, or production backend
 
@@ -33,7 +36,7 @@ A polished, single-screen Flutter student notice board built as a mock-only asse
 - `shared_preferences`
 - `build_runner`
 
-Classic Riverpod `StateNotifierProvider` is used for the main controller. The domain entities use immutable Dart classes with `copyWith`, equality, and hash codes rather than generated Freezed classes because the installed Freezed 2.x generator does not generate compatible custom methods under the installed Dart 3.13 toolchain.
+The app uses classic Riverpod `StateNotifierProvider` for the controller. `riverpod_annotation`, `riverpod_generator`, and Freezed dependencies are declared, but generated providers/entities are not used: the installed generator/analyzer combination is incompatible with Dart 3.13 (`visitDotShorthandPropertyAccess`). The domain entity therefore uses a hand-written immutable class. This is a known deviation from the requested code-generation stack.
 
 ## Project structure
 
@@ -121,7 +124,7 @@ flutter emulators --launch <emulator-id>
 
 ## Code generation
 
-Although generated code is not required for the final entity implementation, run code generation safely with:
+The app currently has no generated source files. With the locked generator versions, this command fails on Dart 3.13 with `Missing implementation of visitDotShorthandPropertyAccess`; upgrade the Riverpod/Freezed generator toolchain before using code generation:
 
 ```powershell
  dart run build_runner build --delete-conflicting-outputs
@@ -136,9 +139,9 @@ Mock data loads from `assets/data/notices.json`.
 - `POST /notices/{id}/read`: mark one notice read
 - `POST /notices/read-all`: mark all notices read
 
-The API uses an in-memory read set. The repository overlays locally persisted read IDs onto bundled mock data after startup.
+The API uses in-memory read-state overrides. The repository overlays locally persisted read/unread overrides onto bundled mock data after startup.
 
-Normal verification delay: 5 seconds. Tests use `Duration.zero` or a 50 ms delay.
+Every mock request uses a 5-second delay in the app so loading skeletons are visible on both initial load and refresh. Tests use `Duration.zero` or a 50 ms delay.
 
 ## Deterministic verification controls
 
@@ -157,11 +160,12 @@ The app does not use real network connectivity for mock API requests. The offlin
 
 ## Persistence
 
-Read IDs are stored in `SharedPreferences` under `notice101_read_ids` as a JSON string array.
+Read-state overrides are stored in `SharedPreferences` under `notice101_read_ids` as a JSON object mapping notice IDs to booleans. Legacy JSON arrays of read IDs are still accepted.
 
-- On first repository load, persisted IDs are overlaid onto mock-notice defaults.
+- On first repository load, persisted overrides are overlaid onto the mock-notice defaults.
 - Mark-one persists only after the mock save succeeds.
 - Mark-all persists all notice IDs only after the mock save succeeds.
+- Swipe-to-unread persists `false` overrides, including for notices that start read in the fixture.
 - Failed saves do not persist optimistic changes.
 - Corrupt, missing, unknown, or obsolete stored values are ignored safely.
 
@@ -201,7 +205,7 @@ flutter test
 flutter analyze
 ```
 
-Current automated suite: 56 tests covering data, repository, domain, and controller behavior.
+Current automated suite: 69 tests covering storage, data, repository, domain, and controller behavior.
 
 Important tested behaviors include:
 
@@ -214,12 +218,12 @@ Important tested behaviors include:
 - Retry correctness
 - Duplicate-action protection
 - Persistence merge and failed-save non-persistence
+- Persisted unread overrides and legacy preference migration
+- Cross-action save locking, swipe undo, and retry after undo failure
 
 ## Verification evidence
 
-See `docs/VERIFICATION.md` for truthful runtime-verification status.
-
-Planned evidence paths:
+See `docs/VERIFICATION.md` for commands, runtime checks, and known limitations. The following evidence was captured live from the Android emulator:
 
 - `docs/screenshots/01-notices.png`
 - `docs/screenshots/02-notice-expanded.png`
@@ -234,29 +238,23 @@ Planned evidence paths:
 
 ## Known environment limitations
 
-- A Pixel 7-class emulator launches successfully.
-- Android app build can fail on this machine due to a Kotlin incremental-cache bug in `shared_preferences_android`, where cache paths span `C:` and `D:` roots.
-- Windows plugin symlink support may require Developer Mode.
-- These environment issues must be resolved before manual screenshots and recording can be produced on the emulator.
+- The Android debug APK and Windows desktop debug build both pass. The APK was installed directly with `adb` and launched on the Android emulator.
+- The locked Riverpod generator/analyzer combination is incompatible with Dart 3.13 (`Missing implementation of visitDotShorthandPropertyAccess`), so application code still uses classic Riverpod providers and a hand-written immutable entity.
+- Mock API failures are deterministic in-process failures; airplane mode does not affect the fake, so real offline behavior is not verified.
 
 ## Deliberately cut scope
 
-- Optional category filter chips
-- Optional swipe-to-mark-read/unread with undo
-- Optional attachment chip
-
-Required behaviors and reliability are prioritized first.
+- No real network server or connectivity-aware transport; the brief permits a local fake API.
+- Persistent theme and locale preferences.
 
 ## Future improvements
 
 - Add integration/widget tests with controlled ProviderScope overrides
-- Add `Dio` adapter for the mock API instead of an in-process fake
-- Replace classic providers with fully generated Riverpod annotations after upgrading to a compatible generator/SDK combination
+- Upgrade the code-generation toolchain and use Freezed/Riverpod annotations in application code
 - Add semantic-level empty/loading/error tests
 - Add CI commands for analyzer/tests/debug APK
 - Move verification controls behind `kDebugMode`
 - Add persisted theme and locale preferences
-- Add optional category/attachment/swipe features
 
 ## AI usage disclosure
 

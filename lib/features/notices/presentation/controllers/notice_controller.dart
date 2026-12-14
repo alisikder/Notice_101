@@ -83,22 +83,22 @@ class NoticeState {
 
   NoticeState copyWith({
     List<Notice>? notices,
-    NoticeFilter? selectedFilter,
-    Object? selectedCategory,
-    Object? expandedNoticeId,
+    Object? selectedFilter = _unset,
+    Object? selectedCategory = _unset,
+    Object? expandedNoticeId = _unset,
     NoticeStatus? status,
-    Object? loadError,
+    Object? loadError = _unset,
     Set<String>? savingNoticeIds,
     bool? isSavingAll,
-    Object? pendingFailedAction,
-    Object? pendingSwipeAction,
+    Object? pendingFailedAction = _unset,
+    Object? pendingSwipeAction = _unset,
     bool? isRefreshing,
     bool clearError = false,
     bool clearPending = false,
   }) {
     return NoticeState(
       notices: notices ?? this.notices,
-      selectedFilter: selectedFilter ?? this.selectedFilter,
+      selectedFilter: _resolveNoticeFilter(selectedFilter, this.selectedFilter),
       selectedCategory: _resolveString(selectedCategory, this.selectedCategory),
       expandedNoticeId: _resolveString(expandedNoticeId, this.expandedNoticeId),
       status: status ?? this.status,
@@ -126,6 +126,14 @@ class NoticeState {
   static String? _resolveString(Object? value, String? current) {
     if (identical(value, _unset)) return current;
     return value as String?;
+  }
+
+  static NoticeFilter? _resolveNoticeFilter(
+    Object? value,
+    NoticeFilter? current,
+  ) {
+    if (identical(value, _unset)) return current;
+    return value as NoticeFilter?;
   }
 
   static NoticeFailure? _resolveNoticeFailure(
@@ -224,15 +232,15 @@ class NoticeController extends StateNotifier<NoticeState> {
   final NoticeRepository repository;
   final DebugFailureController debugFailureController;
 
-  /// Whether a mark-one read is in progress for the given notice ID.
-  bool _isSavingOne(String id) => state.savingNoticeIds.contains(id);
-
   // ------------------------------------------------------------------
   // Initial load / refresh
   // ------------------------------------------------------------------
 
   Future<void> load({bool isRefreshing = false}) async {
-    if (state.status == NoticeStatus.loading && !isRefreshing) return;
+    if (state.isAnySaving ||
+        (state.status == NoticeStatus.loading && !isRefreshing)) {
+      return;
+    }
 
     state = state.copyWith(
       status: NoticeStatus.loading,
@@ -266,13 +274,7 @@ class NoticeController extends StateNotifier<NoticeState> {
 
   /// Sets a deterministic empty state for assessment verification.
   void setEmptyForVerification() {
-    state = state.copyWith(
-      notices: const <Notice>[],
-      status: NoticeStatus.empty,
-      isRefreshing: false,
-      clearError: true,
-      clearPending: true,
-    );
+    state = const NoticeState(status: NoticeStatus.empty);
   }
 
   // ------------------------------------------------------------------
@@ -312,52 +314,82 @@ class NoticeController extends StateNotifier<NoticeState> {
 
   /// Swipe a notice to toggle its read state with undo support.
   Future<void> swipeToggleRead(String noticeId) async {
-    final notice = state.notices.firstWhere(
-      (n) => n.id == noticeId,
-      orElse: () => throw StateError('Notice $noticeId not found'),
+    final notice = _noticeById(noticeId);
+    await _setNoticeReadState(
+      noticeId,
+      !notice.isRead,
+      undoable: true,
+      failureType: 'swipe',
     );
+  }
 
-    final wasRead = notice.isRead;
-    final newIsRead = !wasRead;
+  Future<void> swipeMarkRead(String noticeId) {
+    return _setNoticeReadState(
+      noticeId,
+      true,
+      undoable: true,
+      failureType: 'swipe',
+    );
+  }
 
-    // Snapshot previous state.
+  Future<void> markNoticeUnread(String noticeId) {
+    return _setNoticeReadState(
+      noticeId,
+      false,
+      undoable: true,
+      failureType: 'swipe',
+    );
+  }
+
+  Notice _noticeById(String noticeId) => state.notices.firstWhere(
+    (n) => n.id == noticeId,
+    orElse: () => throw StateError('Notice $noticeId not found'),
+  );
+
+  Future<void> _setNoticeReadState(
+    String noticeId,
+    bool isRead, {
+    bool undoable = false,
+    String failureType = 'markOne',
+  }) async {
+    if (state.isAnySaving) return;
+
+    final wasRead = _noticeById(noticeId).isRead;
+    if (wasRead == isRead) return;
+
     final previousNotices = List<Notice>.from(state.notices);
-
-    // Optimistic update: toggle read immediately.
     state = state.copyWith(
       notices: state.notices.map((n) {
-        if (n.id == noticeId) {
-          return n.copyWith(isRead: newIsRead);
-        }
-        return n;
+        return n.id == noticeId ? n.copyWith(isRead: isRead) : n;
       }).toList(),
-      pendingSwipeAction: PendingSwipeAction(
-        noticeId: noticeId,
-        wasRead: wasRead,
-      ),
+      savingNoticeIds: {...state.savingNoticeIds, noticeId},
+      pendingSwipeAction: null,
       clearError: true,
       clearPending: true,
     );
 
-    // Send to repository.
-    final result = newIsRead
+    final result = isRead
         ? await repository.markNoticeRead(noticeId)
         : await repository.markNoticeUnread(noticeId);
 
-    // Remove pending swipe action.
-    state = state.copyWith(pendingSwipeAction: null);
+    final savingNoticeIds = Set<String>.of(state.savingNoticeIds)
+      ..remove(noticeId);
+    state = state.copyWith(savingNoticeIds: savingNoticeIds);
 
     if (result is NoticeSuccess<void>) {
-      // Persist handled by repository.
-      state = state.copyWith(clearPending: true);
+      state = state.copyWith(
+        pendingSwipeAction: undoable
+            ? PendingSwipeAction(noticeId: noticeId, wasRead: wasRead)
+            : null,
+        clearPending: !undoable,
+      );
     } else {
-      // Rollback: restore previous state.
       final error = (result as NoticeError<void>).failure;
       state = state.copyWith(
         notices: previousNotices,
         loadError: error,
         pendingFailedAction: PendingFailedAction(
-          type: 'swipe',
+          type: failureType,
           targetId: noticeId,
         ),
         clearError: false,
@@ -368,7 +400,7 @@ class NoticeController extends StateNotifier<NoticeState> {
   /// Undo a pending swipe action.
   Future<void> undoSwipe() async {
     final pending = state.pendingSwipeAction;
-    if (pending == null) return;
+    if (pending == null || state.isAnySaving) return;
 
     final noticeId = pending.noticeId;
     final wasRead = pending.wasRead;
@@ -385,6 +417,7 @@ class NoticeController extends StateNotifier<NoticeState> {
         return n;
       }).toList(),
       pendingSwipeAction: null,
+      savingNoticeIds: {...state.savingNoticeIds, noticeId},
       clearError: true,
       clearPending: true,
     );
@@ -394,13 +427,16 @@ class NoticeController extends StateNotifier<NoticeState> {
         ? await repository.markNoticeUnread(noticeId)
         : await repository.markNoticeRead(noticeId);
 
+    final savingNoticeIds = Set<String>.of(state.savingNoticeIds)
+      ..remove(noticeId);
+    state = state.copyWith(savingNoticeIds: savingNoticeIds);
+
     if (result is NoticeError<void>) {
-      // Repository failed - restore the optimistic (swiped) state.
       state = state.copyWith(
         notices: previousNotices,
         loadError: result.failure,
         pendingFailedAction: PendingFailedAction(
-          type: 'swipe_undo',
+          type: 'undoSwipe',
           targetId: noticeId,
         ),
         clearError: false,
@@ -415,55 +451,9 @@ class NoticeController extends StateNotifier<NoticeState> {
   // ------------------------------------------------------------------
 
   Future<void> markNoticeRead(String noticeId) async {
-    // Ignore if already saving (double-tap protection).
-    if (_isSavingOne(noticeId)) return;
-    // Ignore if already read.
-    final notice = state.notices.firstWhere(
-      (n) => n.id == noticeId,
-      orElse: () => throw StateError('Notice $noticeId not found'),
-    );
-    if (notice.isRead) return;
-
-    // Snapshot previous state.
-    final previousNotices = List<Notice>.from(state.notices);
-
-    // Optimistic update: mark read immediately.
-    state = state.copyWith(
-      notices: state.notices.map((n) {
-        if (n.id == noticeId) {
-          return n.copyWith(isRead: true);
-        }
-        return n;
-      }).toList(),
-      savingNoticeIds: {...state.savingNoticeIds, noticeId},
-      expandedNoticeId: noticeId,
-      clearError: true,
-      clearPending: true,
-    );
-
-    final result = await repository.markNoticeRead(noticeId);
-
-    // Remove from saving set regardless of outcome.
-    state = state.copyWith(
-      savingNoticeIds: state.savingNoticeIds..remove(noticeId),
-    );
-
-    if (result is NoticeSuccess<void>) {
-      // Persist already handled by repository (storage.markRead).
-      state = state.copyWith(clearPending: true);
-    } else {
-      // Rollback: restore previous state.
-      final error = (result as NoticeError<void>).failure;
-      state = state.copyWith(
-        notices: previousNotices,
-        loadError: error,
-        pendingFailedAction: PendingFailedAction(
-          type: 'markOne',
-          targetId: noticeId,
-        ),
-        clearError: false,
-      );
-    }
+    if (state.isAnySaving || _noticeById(noticeId).isRead) return;
+    state = state.copyWith(expandedNoticeId: noticeId);
+    await _setNoticeReadState(noticeId, true);
   }
 
   // ------------------------------------------------------------------
@@ -471,8 +461,7 @@ class NoticeController extends StateNotifier<NoticeState> {
   // ------------------------------------------------------------------
 
   Future<void> markAllNoticesRead() async {
-    // Ignore if another mark-all is running.
-    if (state.isSavingAll) return;
+    if (state.isAnySaving) return;
 
     final unreadNotices = state.notices.where((n) => !n.isRead).toList();
     if (unreadNotices.isEmpty) return;
@@ -523,9 +512,20 @@ class NoticeController extends StateNotifier<NoticeState> {
     } else if (pending.type == 'markAll') {
       await markAllNoticesRead();
     } else if (pending.type == 'swipe' && pending.targetId != null) {
-      await swipeToggleRead(pending.targetId!);
-    } else if (pending.type == 'swipe_undo' && pending.targetId != null) {
-      await undoSwipe();
+      final notice = _noticeById(pending.targetId!);
+      await _setNoticeReadState(
+        notice.id,
+        !notice.isRead,
+        undoable: true,
+        failureType: 'swipe',
+      );
+    } else if (pending.type == 'undoSwipe' && pending.targetId != null) {
+      final notice = _noticeById(pending.targetId!);
+      await _setNoticeReadState(
+        notice.id,
+        !notice.isRead,
+        failureType: 'undoSwipe',
+      );
     }
   }
 }

@@ -82,6 +82,32 @@ void main() {
       expect(updated.id, unreadNotice.id);
     });
 
+    test(
+      'read overrides are reversible and affect the unread filter',
+      () async {
+        final all = await api.fetchAll();
+        final readNotice = all.firstWhere((notice) => notice.isRead);
+
+        await api.markUnread(readNotice.id);
+        expect(
+          (await api.fetchAll())
+              .firstWhere((notice) => notice.id == readNotice.id)
+              .isRead,
+          isFalse,
+        );
+        expect(
+          (await api.fetchUnread()).map((notice) => notice.id),
+          contains(readNotice.id),
+        );
+
+        await api.markRead(readNotice.id);
+        expect(
+          (await api.fetchUnread()).map((notice) => notice.id),
+          isNot(contains(readNotice.id)),
+        );
+      },
+    );
+
     test('markAllRead marks all unread as read', () async {
       final all = await api.fetchAll();
       final initialUnread = all.where((n) => !n.isRead).length;
@@ -110,6 +136,14 @@ void main() {
       expect(notices.length, 12);
     });
 
+    test('failNextLoad works after the API has initialized', () async {
+      await api.fetchAll();
+      failureController.enableFailNextLoad();
+
+      await expectLater(api.fetchAll(), throwsA(isA<LoadApiException>()));
+      expect((await api.fetchAll()).length, 12);
+    });
+
     test('failNextSave fails once then resets', () async {
       final all = await api.fetchAll();
       final unreadNotice = all.firstWhere((n) => !n.isRead);
@@ -129,6 +163,19 @@ void main() {
         delay: const Duration(milliseconds: 50),
         failureController: DebugFailureController(),
       );
+      final stopwatch = Stopwatch()..start();
+      await slowApi.fetchAll();
+      stopwatch.stop();
+      expect(stopwatch.elapsedMilliseconds, greaterThanOrEqualTo(40));
+    });
+
+    test('delay is applied to subsequent loads too', () async {
+      final slowApi = MockNoticeApi(
+        delay: const Duration(milliseconds: 50),
+        failureController: DebugFailureController(),
+      );
+      await slowApi.fetchAll();
+
       final stopwatch = Stopwatch()..start();
       await slowApi.fetchAll();
       stopwatch.stop();

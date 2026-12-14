@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:notice101/app/theme/app_colors.dart';
 import 'package:notice101/app/theme/app_spacing.dart';
 
 /// Unread count badge displayed in the header.
@@ -11,6 +10,7 @@ class UnreadCountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -18,13 +18,11 @@ class UnreadCountBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: count > 0
-            ? AppColors.primary.withValues(alpha: 0.1)
-            : AppColors.paleCyan,
+            ? colors.primaryContainer
+            : colors.surfaceContainerHighest,
         borderRadius: const BorderRadius.all(Radius.circular(20)),
         border: Border.all(
-          color: count > 0
-              ? AppColors.primary.withValues(alpha: 0.3)
-              : AppColors.divider,
+          color: count > 0 ? colors.primary : colors.outlineVariant,
         ),
       ),
       child: Row(
@@ -34,8 +32,8 @@ class UnreadCountBadge extends StatelessWidget {
             Container(
               width: 8,
               height: 8,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
+              decoration: BoxDecoration(
+                color: colors.primary,
                 shape: BoxShape.circle,
               ),
             ),
@@ -47,7 +45,7 @@ class UnreadCountBadge extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: count > 0 ? AppColors.primary : AppColors.darkText,
+              color: count > 0 ? colors.onPrimaryContainer : colors.onSurface,
             ),
           ),
         ],

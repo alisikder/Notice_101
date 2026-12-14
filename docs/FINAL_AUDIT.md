@@ -1,54 +1,43 @@
 # Final Assessment Audit
 
-## Automated status
+## Verification summary
 
-| Item | Status |
+| Area | Result |
 |---|---|
-| Flutter/Dart toolchain | PASS |
-| `flutter analyze` | PASS — no issues |
-| `flutter test` | PASS — 56 tests |
-| Code formatted | PASS |
-| Codegen run | PASS — 0 generated outputs needed |
-| Git commits meaningful | PASS — implementation commits exist |
-| README | PASS — complete and truthful |
-| AI prompt log | PASS — chronological prompts appended |
-| Emulator launch | PASS — Pixel 7-class Android 17 emulator |
-| Debug APK build | FAIL — Kotlin incremental cache in `shared_preferences_android` |
-| Runtime screenshots | NOT VERIFIED |
-| 30-second recording | NOT VERIFIED |
-| Manual persistence verification | NOT VERIFIED |
-| Manual offline/airplane-mode verification | NOT VERIFIED |
+| Flutter analyzer | PASS — no issues |
+| Automated tests | PASS — 69 tests |
+| Dart formatting check | PASS |
+| Android debug APK | PASS — built and launched on the Android emulator |
+| Windows desktop debug build | PASS |
+| Runtime evidence | PASS — nine live screenshots and a live emulator walkthrough (41.0 seconds; target was 30 seconds) |
+| Persistence across process restart | PASS — read-all state survived relaunch |
+| Real offline/network behavior | NOT APPLICABLE TO MOCK — the API is in-process |
+| Riverpod/Freezed code generation | KNOWN GAP — locked generator crashes on Dart 3.13 |
 
-## Architecture status
+Detailed evidence and exact commands are recorded in [VERIFICATION.md](VERIFICATION.md).
 
-- PASS: feature-first notice structure (`features/notices/{data,domain,presentation}`)
-- PASS: presentation does not import data-layer implementation
-- PASS: domain remains UI/storage/framework independent
-- PASS: mock API is deterministic and injectable (one-shot failNextLoad/failNextSave)
-- PASS: read-state persistence abstraction + SharedPreferences implementation
-- PASS: optimistic mark-one and mark-all state transitions
-- PASS: rollback and retry behavior
-- PASS: loading, empty, unread-empty, and error UI states
-- PASS: All / Unread filter and unread count badge
-- PASS: in-place card expansion (no detail route)
-- PASS: English/Bangla localization assets
-- PASS: light/dark themes with dark-mode readability fixes
-- PASS: 5-second verification delay
-- PASS: hidden long-press debug controls (fail next load/save, reload, empty)
-- PASS: optional category filter chips (Classes, General, Exams)
+## Functional and adversarial checks
 
-## UI redesign status (matched to assessment reference screenshots)
+- Corrected nullable state-copy behavior so omitted optional updates preserve existing values.
+- Verified category and unread filtering, including a non-blank unread-empty message.
+- Verified loading, empty, retryable load error, card expansion, mark-one/mark-all updates, and optimistic save rollback.
+- Serialized save operations to avoid conflicting read-state writes; covered cross-action protection and retry/undo paths in tests.
+- Verified read and unread overrides merge with fixture defaults and persist across relaunch; legacy stored read-ID arrays remain supported.
+- Verified repeated mock loads honor configured delay and failure injection remains usable after initialization.
+- Verified bilingual labels/content and light/dark theme rendering on the live emulator.
+- Confirmed no production API or connectivity behavior is implied by the in-process fake.
 
-- PASS: header row with All/Unread chips, unread count badge, Mark all read, language/theme switches
-- PASS: notice cards with leading category icon, category + time, "New" badge (dot + label), expandable body
-- PASS: loading skeletons matching final card layout
-- PASS: empty state with centered illustration + "No notices yet" / "You're all caught up"
-- PASS: error state with warning icon + "Couldn't load notices" + Retry
-- PASS: save-failure snackbar with Retry + no raw exception
-- PASS: pull-to-refresh
+## Assessment alignment
 
-## Confirmed remaining evidence blocker
+- Single-screen notice board with in-place expansion; no detail route.
+- All/Unread and optional category filters, unread count, mark-all, and per-notice read state.
+- Loading skeleton, general empty, unread-empty, and retryable error states.
+- Optimistic saves with rollback and retry; locally persisted read state.
+- English/Bangla localization and light/dark themes.
+- Hidden deterministic debug controls support reproducible failure and empty-state demonstrations.
 
-The Android debug build fails while compiling `shared_preferences_android` Kotlin incremental caches because package-cache paths on `C:` and project paths on `D:` are mixed. Windows Developer Mode / symlink support was also reported.
+## Known gaps and caveats
 
-No live screenshot or screen recording is claimed. The repository must not be described as fully submitted until Developer Mode and the Android build cache issue are resolved and live evidence is captured.
+- The requested generated Riverpod/Freezed stack is not active in application code. The current locked code generator fails on Dart 3.13 with `Missing implementation of visitDotShorthandPropertyAccess`; handwritten immutable state/entity code remains in place.
+- The mock API is in-process, so toggling airplane mode cannot validate network failure handling.
+- `flutter run` previously reported Windows plugin symlink support issues. The Android debug APK nevertheless builds successfully and runs when installed directly with `adb`.
