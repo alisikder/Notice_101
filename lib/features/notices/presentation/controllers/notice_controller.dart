@@ -352,12 +352,11 @@ class NoticeController extends StateNotifier<NoticeState> {
     bool undoable = false,
     String failureType = 'markOne',
   }) async {
-    if (state.isAnySaving) return;
+    if (state.isSavingAll || state.savingNoticeIds.contains(noticeId)) return;
 
     final wasRead = _noticeById(noticeId).isRead;
     if (wasRead == isRead) return;
 
-    final previousNotices = List<Notice>.from(state.notices);
     state = state.copyWith(
       notices: state.notices.map((n) {
         return n.id == noticeId ? n.copyWith(isRead: isRead) : n;
@@ -386,7 +385,9 @@ class NoticeController extends StateNotifier<NoticeState> {
     } else {
       final error = (result as NoticeError<void>).failure;
       state = state.copyWith(
-        notices: previousNotices,
+        notices: state.notices.map((n) {
+          return n.id == noticeId ? n.copyWith(isRead: wasRead) : n;
+        }).toList(),
         loadError: error,
         pendingFailedAction: PendingFailedAction(
           type: failureType,
@@ -451,7 +452,11 @@ class NoticeController extends StateNotifier<NoticeState> {
   // ------------------------------------------------------------------
 
   Future<void> markNoticeRead(String noticeId) async {
-    if (state.isAnySaving || _noticeById(noticeId).isRead) return;
+    if (state.isSavingAll ||
+        state.savingNoticeIds.contains(noticeId) ||
+        _noticeById(noticeId).isRead) {
+      return;
+    }
     state = state.copyWith(expandedNoticeId: noticeId);
     await _setNoticeReadState(noticeId, true);
   }

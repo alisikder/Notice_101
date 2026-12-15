@@ -1,14 +1,14 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:notice101/app/theme/app_colors.dart';
 import 'package:notice101/app/theme/app_spacing.dart';
 import 'package:notice101/features/notices/domain/entities/notice.dart';
 
 /// Reusable notice card with in-place expansion and swipe-to-toggle.
 ///
 /// Unread is indicated by more than colour alone: a leading dot, a "New"
-/// label, and stronger title weight. Tapping expands the card in place
-/// and triggers optimistic mark-read. Swiping toggles read/unread with undo.
+/// label, and stronger title weight. Read cards fade back visually.
+/// Tapping expands the card in place and triggers optimistic mark-read.
+/// Swiping toggles read/unread with undo.
 class NoticeCard extends StatefulWidget {
   const NoticeCard({
     super.key,
@@ -31,8 +31,10 @@ class NoticeCard extends StatefulWidget {
 
 class _NoticeCardState extends State<NoticeCard> {
   double _dragX = 0.0;
+  static const double _swipeThreshold = 60.0;
+  static const double _maxDrag = 100.0;
 
-  IconData _iconForCategory(BuildContext context) {
+  IconData _iconForCategory() {
     switch (widget.notice.category) {
       case 'classes':
         return Icons.school;
@@ -59,22 +61,28 @@ class _NoticeCardState extends State<NoticeCard> {
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details) {
+    final delta = details.primaryDelta ?? 0.0;
+    final isRead = widget.notice.isRead;
     setState(() {
-      _dragX += details.primaryDelta!;
+      final next = _dragX + delta;
+      // Only allow swipe in the direction that changes state.
+      _dragX = isRead ? next.clamp(-_maxDrag, 0.0) : next.clamp(0.0, _maxDrag);
     });
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    // Threshold for triggering swipe action
-    if (_dragX > 60) {
-      // Swiped right - mark as read
+    if (_dragX > _swipeThreshold && !widget.notice.isRead) {
       widget.onMarkRead();
-    } else if (_dragX < -60) {
-      // Swiped left - mark as unread
+    } else if (_dragX < -_swipeThreshold && widget.notice.isRead) {
       widget.onMarkUnread();
     }
 
-    // Animate back to center
+    setState(() {
+      _dragX = 0.0;
+    });
+  }
+
+  void _onHorizontalDragCancel() {
     setState(() {
       _dragX = 0.0;
     });
@@ -85,243 +93,250 @@ class _NoticeCardState extends State<NoticeCard> {
     final isRead = widget.notice.isRead;
     final locale = context.locale.languageCode;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final surface = isRead
-        ? theme.colorScheme.surface
-        : AppColors.primary.withValues(alpha: 0.04);
+        ? colors.surface
+        : colors.primary.withValues(alpha: 0.06);
+    final titleColor = isRead ? colors.onSurfaceVariant : colors.onSurface;
+    final title = widget.notice.titleForLocale(locale);
+    final hasLink =
+        widget.notice.link != null && widget.notice.link!.isNotEmpty;
 
-    return GestureDetector(
-      onHorizontalDragUpdate: _onHorizontalDragUpdate,
-      onHorizontalDragEnd: _onHorizontalDragEnd,
-      child: Transform.translate(
-        offset: Offset(_dragX, 0),
-        child: Card(
-          color: surface,
-          child: InkWell(
-            onTap: widget.onTap,
-            borderRadius: const BorderRadius.all(Radius.circular(16)),
-            child: Stack(
-              children: [
-                // Swipe action backgrounds
-                if (_dragX > 30)
-                  Positioned.fill(
-                    child: Container(
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.only(left: AppSpacing.md),
-                      color: AppColors.primary,
-                      child: const Icon(
-                        Icons.mark_email_read,
-                        color: Colors.white,
-                        size: 24,
-                      ),
+    return Semantics(
+      button: true,
+      label: isRead ? title : '${context.tr('unread_label')}: $title',
+      hint: widget.isExpanded ? context.tr('collapse') : context.tr('expand'),
+      child: GestureDetector(
+        onHorizontalDragUpdate: _onHorizontalDragUpdate,
+        onHorizontalDragEnd: _onHorizontalDragEnd,
+        onHorizontalDragCancel: _onHorizontalDragCancel,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.all(Radius.circular(16)),
+          child: Stack(
+            children: [
+              // Swipe action backgrounds revealed behind the sliding card.
+              if (_dragX > 12)
+                Positioned.fill(
+                  child: Container(
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(left: AppSpacing.lg),
+                    color: colors.primary,
+                    child: Icon(
+                      Icons.mark_email_read,
+                      color: colors.onPrimary,
+                      size: 24,
                     ),
                   ),
-                if (_dragX < -30)
-                  Positioned.fill(
-                    child: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: AppSpacing.md),
-                      color: AppColors.errorRed,
-                      child: const Icon(
-                        Icons.mark_email_unread,
-                        color: Colors.white,
-                        size: 24,
-                      ),
+                ),
+              if (_dragX < -12)
+                Positioned.fill(
+                  child: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: AppSpacing.lg),
+                    color: colors.error,
+                    child: Icon(
+                      Icons.mark_email_unread,
+                      color: colors.onError,
+                      size: 24,
                     ),
                   ),
-                // Card content
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.cardPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                ),
+              // Foreground sliding card.
+              Transform.translate(
+                offset: Offset(_dragX, 0),
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  color: surface,
+                  child: InkWell(
+                    onTap: widget.onTap,
+                    borderRadius: const BorderRadius.all(Radius.circular(16)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.cardPadding),
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Leading category icon.
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: isRead
-                                  ? theme.colorScheme.surfaceContainerHighest
-                                  : theme.colorScheme.primaryContainer,
-                              borderRadius: const BorderRadius.all(
-                                Radius.circular(12),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Leading category icon.
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: isRead
+                                      ? colors.surfaceContainerHighest
+                                      : colors.primaryContainer,
+                                  borderRadius: const BorderRadius.all(
+                                    Radius.circular(12),
+                                  ),
+                                ),
+                                child: Icon(
+                                  _iconForCategory(),
+                                  color: isRead
+                                      ? colors.onSurfaceVariant
+                                      : colors.primary,
+                                  size: 20,
+                                ),
                               ),
-                            ),
-                            child: Icon(
-                              _iconForCategory(context),
-                              color: isRead
-                                  ? theme.colorScheme.onSurfaceVariant
-                                  : theme.colorScheme.primary,
-                              size: 20,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.md),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Category + publication time row.
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              const SizedBox(width: AppSpacing.md),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.sm,
-                                        vertical: AppSpacing.xs / 2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isRead
-                                            ? theme
-                                                  .colorScheme
-                                                  .surfaceContainerHighest
-                                            : theme
-                                                  .colorScheme
-                                                  .primaryContainer,
-                                        borderRadius: const BorderRadius.all(
-                                          Radius.circular(12),
+                                    // Category + publication time row.
+                                    Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      spacing: AppSpacing.xs,
+                                      runSpacing: AppSpacing.xs,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.sm,
+                                            vertical: AppSpacing.xs / 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: isRead
+                                                ? colors.surfaceContainerHighest
+                                                : colors.primaryContainer,
+                                            borderRadius:
+                                                const BorderRadius.all(
+                                                  Radius.circular(12),
+                                                ),
+                                          ),
+                                          child: Text(
+                                            _categoryLabel(context),
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: isRead
+                                                  ? colors.onSurfaceVariant
+                                                  : colors.onPrimaryContainer,
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                      child: Text(
-                                        _categoryLabel(context),
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: isRead
-                                              ? theme
-                                                    .colorScheme
-                                                    .onSurfaceVariant
-                                              : theme
-                                                    .colorScheme
-                                                    .onPrimaryContainer,
+                                        Text(
+                                          widget.notice.publishedAt,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: colors.onSurfaceVariant,
+                                                fontSize: 12,
+                                              ),
                                         ),
-                                      ),
+                                      ],
                                     ),
-                                    const SizedBox(width: AppSpacing.xs),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    // Title — stronger weight & full contrast when unread; faded when read.
                                     Text(
-                                      widget.notice.publishedAt,
-                                      style: theme.textTheme.bodyMedium
+                                      title,
+                                      style: theme.textTheme.titleLarge
                                           ?.copyWith(
-                                            color: theme.colorScheme.onSurface,
-                                            fontSize: 12,
+                                            fontWeight: isRead
+                                                ? FontWeight.w500
+                                                : FontWeight.w700,
+                                            color: titleColor,
                                           ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: AppSpacing.sm),
-                                // Title — stronger weight when unread.
-                                Text(
-                                  widget.notice.titleForLocale(locale),
-                                  style: theme.textTheme.titleLarge?.copyWith(
-                                    fontWeight: isRead
-                                        ? FontWeight.w500
-                                        : FontWeight.w700,
-                                    color: theme.colorScheme.onSurface,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Unread "New" badge (not colour alone — dot + label).
-                          if (!isRead)
-                            Column(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.unreadIndicator,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  context.tr('unread_label'),
-                                  style: TextStyle(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      // Divider between header and body when expanded.
-                      if (widget.isExpanded) const Divider(height: 1),
-                      // Expanded body.
-                      if (widget.isExpanded)
-                        Padding(
-                          padding: const EdgeInsets.all(AppSpacing.cardPadding),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: AppSpacing.sm),
-                              Text(
-                                widget.notice.bodyForLocale(locale),
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  height: 1.5,
-                                  color: theme.colorScheme.onSurface,
-                                ),
                               ),
-                              const SizedBox(height: AppSpacing.sm),
-                              // Attachment chip when notice has a link (bonus).
-                              if (widget.notice.link != null &&
-                                  widget.notice.link!.isNotEmpty)
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.attachment,
-                                      size: 16,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                    const SizedBox(width: AppSpacing.xs),
-                                    Text(
-                                      context.tr('attachment'),
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: theme.colorScheme.primary,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              // Read label when expanded and read.
-                              if (isRead)
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              // Unread "New" badge (not colour alone — dot + label).
+                              if (!isRead) ...[
+                                const SizedBox(width: AppSpacing.sm),
+                                Column(
                                   children: [
                                     Container(
                                       width: 8,
                                       height: 8,
                                       decoration: BoxDecoration(
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
+                                        color: colors.primary,
                                         shape: BoxShape.circle,
                                       ),
                                     ),
-                                    const SizedBox(width: AppSpacing.xs),
+                                    const SizedBox(height: AppSpacing.xs),
                                     Text(
-                                      context.tr('read_label'),
+                                      context.tr('unread_label'),
                                       style: TextStyle(
-                                        fontSize: 11,
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: colors.primary,
                                       ),
                                     ),
                                   ],
                                 ),
+                              ],
                             ],
                           ),
-                        ),
-                    ],
+                          if (widget.isExpanded) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            const Divider(height: 1),
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              widget.notice.bodyForLocale(locale),
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                height: 1.5,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                            if (hasLink || isRead) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              Wrap(
+                                spacing: AppSpacing.md,
+                                runSpacing: AppSpacing.xs,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (hasLink)
+                                    Chip(
+                                      avatar: Icon(
+                                        Icons.attachment,
+                                        size: 16,
+                                        color: colors.primary,
+                                      ),
+                                      label: Text(
+                                        context.tr('attachment'),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      visualDensity: VisualDensity.compact,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  if (isRead)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: BoxDecoration(
+                                            color: colors.onSurfaceVariant,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppSpacing.xs),
+                                        Text(
+                                          context.tr('read_label'),
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

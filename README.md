@@ -1,261 +1,238 @@
 # Notice 101
 
-A polished, single-screen Flutter student notice board built as a mock-only assessment project.
+A single-screen student notice board built with Flutter as a mock-only assessment project. Students can browse bilingual notices, distinguish unread items without relying on colour alone, filter by read status or category, expand notices in place with immediate optimistic read updates, and recover cleanly from simulated save failures.
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture](#architecture)
+- [Getting Started](#getting-started)
+- [Mock API & Verification Controls](#mock-api--verification-controls)
+- [Optimistic Updates & Persistence](#optimistic-updates--persistence)
+- [Localization & Theming](#localization--theming)
+- [Testing & Quality Checks](#testing--quality-checks)
+- [Verification Evidence](#verification-evidence)
+- [Key Decisions, Scope & Limitations](#key-decisions-scope--limitations)
+- [AI Usage Disclosure](#ai-usage-disclosure)
+
+---
 
 ## Features
 
-- 12 bilingual fictional notices (English and Bangla)
-- All and Unread filters
-- Immediate derived unread count
-- In-place card expansion
-- Optimistic mark-one-read and mark-all-read
-- Complete optimistic rollback with Snackbar Retry
-- Double-tap protection
-- Local read-state persistence across app restart
-- Pull-to-refresh
-- Loading skeletons
-- General empty state and "You're all caught up" unread state
-- Error state with Retry
-- Light and dark themes
-- English and Bangla locale switch
-- Optional category filters
-- Swipe to mark read/unread with Undo
-- Attachment chip when a notice has a link
-- Deterministic one-shot load/save failure controls
-- No real API, API key, or production backend
+### Core Functionality
+- **Bilingual Notice Feed**: 12 fictional notices in English and Bangla (`assets/data/notices.json`).
+- **Non-Colour-Only Unread Cues**: Unread notices stand out with a leading dot, a `New` label, bolder typography, and tinted surface; read notices fade back visually.
+- **In-Place Expansion**: Tapping a notice expands its full body in place (no separate detail route) and marks it read optimistically.
+- **Filtering & Derived Count**: Toggleable **All** and **Unread** filter chips with an immediate unread count derived from the canonical list.
+- **Mark All Read**: App-bar action marks all unread notices read optimistically.
+- **Rollback & Retry**: Failed saves restore the exact previous read state and show a friendly Snackbar with a working **Retry** action.
+- **Concurrency & Double-Tap Protection**: Per-notice in-flight locking prevents duplicate save requests while allowing independent unread notices to be opened.
+- **Local Persistence**: Read/unread overrides survive full app restarts via `SharedPreferences`.
+- **UI States**: Pull-to-refresh, 5-second skeleton loading placeholders, general empty state, `"You're all caught up"` unread-empty state, and a retryable error state.
 
-## Tech stack
+### Bonus Features
+- **Category Filter Chips**: Filter by `Classes`, `General`, or `Exams`.
+- **Swipe to Toggle Read/Unread**: Horizontal swipe gestures with an **Undo** Snackbar.
+- **Attachment Chip**: Displays an attachment chip when a notice includes a link.
 
-- Flutter stable 3.47.8 / Dart 3.13.7
-- `flutter_riverpod`
-- `riverpod_annotation` and Riverpod code generation dependencies
-- `go_router`
-- `dio`
-- `freezed` and code generation dependencies
-- `easy_localization`
-- `shared_preferences`
-- `build_runner`
+---
 
-The app uses classic Riverpod `StateNotifierProvider` for the controller. `riverpod_annotation`, `riverpod_generator`, and Freezed dependencies are declared, but generated providers/entities are not used: the installed generator/analyzer combination is incompatible with Dart 3.13 (`visitDotShorthandPropertyAccess`). The domain entity therefore uses a hand-written immutable class. This is a known deviation from the requested code-generation stack.
+## Tech Stack
 
-## Project structure
+| Layer / Concern | Package / Tool | Notes |
+|---|---|---|
+| Framework | Flutter `3.47.8` / Dart `3.13.7` | Material 3 |
+| State Management | `flutter_riverpod` | `StateNotifierProvider` + immutable `NoticeState` |
+| Routing | `go_router` | Single `/notices` route (in-place expansion) |
+| Networking (Mock) | `dio` | In-process `HttpClientAdapter` backed by local JSON |
+| Localization | `easy_localization` | English (`en`) & Bangla (`bn`) |
+| Local Storage | `shared_preferences` | Persists notice read/unread overrides by ID |
+| Codegen (Declared) | `riverpod_annotation`, `freezed`, `build_runner` | Declared in `pubspec.yaml`; see [Known Limitations](#known-limitations) |
+
+---
+
+## Architecture
+
+The project uses a **feature-first Clean Architecture** layout under `lib/`:
 
 ```text
 lib/
-  main.dart
-  app/
-    app.dart
-    router.dart
-    theme/
-      app_theme.dart
-      app_colors.dart
-      app_spacing.dart
-  core/
-    debug/
-      debug_failure_controller.dart
-    localization/
-      localization_config.dart
-    storage/
-      read_state_storage.dart
-      shared_preferences_read_state_storage.dart
-  features/
-    notices/
-      data/
-        datasources/mock_notice_api.dart
-        models/notice_dto.dart
-        repositories/notice_repository_impl.dart
-      domain/
-        entities/
-        repositories/
-        usecases/
-      presentation/
-        controllers/notice_controller.dart
-        pages/notices_page.dart
-        providers/notice_providers.dart
-        widgets/
-assets/
-  data/notices.json
-  translations/en.json
-  translations/bn.json
- test/
-  features/notices/
-    data/
-    domain/
-    presentation/
+├── main.dart                                      # App bootstrap (ProviderScope + EasyLocalization)
+├── app/
+│   ├── app.dart                                   # MaterialApp.router, theme & locale wiring
+│   ├── providers.dart                             # Composition root (DI wiring)
+│   ├── router.dart                                # Single-screen GoRouter configuration
+│   └── theme/
+│       ├── app_colors.dart                        # Palette tokens (#0891B2, #E6F6FA, #0F2530, #E5484D)
+│       ├── app_spacing.dart                       # Centralised spacing & padding constants
+│       └── app_theme.dart                         # Light & dark ThemeData
+├── core/
+│   ├── debug/
+│   │   └── debug_failure_controller.dart          # Deterministic one-shot failure flags
+│   ├── localization/
+│   │   └── localization_config.dart               # Supported locales & asset path
+│   └── storage/
+│       ├── read_state_storage.dart                # Persistence abstraction
+│       └── shared_preferences_read_state_storage.dart
+└── features/
+    └── notices/
+        ├── data/
+        │   ├── datasources/mock_notice_api.dart   # Dio HttpClientAdapter mock API
+        │   ├── models/notice_dto.dart             # JSON <-> Domain DTO
+        │   └── repositories/notice_repository_impl.dart
+        ├── domain/
+        │   ├── entities/                          # Notice, NoticeFilter, NoticeFailure / NoticeResult
+        │   ├── repositories/notice_repository.dart
+        │   └── usecases/
+        └── presentation/
+            ├── controllers/notice_controller.dart # State transitions, optimistic rollback, retry
+            ├── pages/notices_page.dart            # Single-screen UI
+            ├── providers/notice_providers.dart    # Presentation-only controller provider
+            └── widgets/                           # Card, filters, skeletons, empty/error states, badge
 ```
 
-Rules:
+### Dependency Rules
+- **Domain** has zero imports from Flutter UI, Dio, storage plugins, or the data layer.
+- **Presentation** depends only on domain abstractions and `noticeControllerProvider`—never on data-layer classes.
+- **Composition Root** (`lib/app/providers.dart`) wires concrete data and storage implementations into the repository contract.
 
-- Presentation imports domain/repository abstractions and providers, never mock API/storage implementation classes.
-- Domain does not import Flutter, Dio, storage, or presentation.
-- Repository owns data-source and persistence coordination.
-- Controller owns all state transitions and optimistic rollback behavior.
+---
 
-## Setup
+## Getting Started
 
-Requirements:
+### Prerequisites
+- Flutter SDK `3.47.8` (stable) or compatible
+- Dart SDK `3.13.7` or compatible
+- Android SDK (emulator/device) or Windows desktop toolchain
 
-- Flutter stable 3.47.8 or compatible
-- Dart 3.13.7 or compatible
-- Android SDK or Chrome/Edge for a platform-supported target
-- Java bundled with Android Studio
-
-From the project root:
+### Installation & Run
 
 ```powershell
+# Install dependencies
 flutter pub get
+
+# Run static analysis and formatting check
 flutter analyze
+dart format --output=none --set-exit-if-changed .
+
+# Run all automated tests
 flutter test
-```
 
-Run on Windows or an Android device/emulator:
-
-```powershell
-flutter run -d windows
+# Launch on Android emulator or Windows
 flutter run -d emulator-5554
+flutter run -d windows
+
+# Build debug APK
+flutter build apk --debug
 ```
 
-If `flutter devices` reports no Android emulator, create/start an AVD from Android Studio or run:
+### Code Generation Note
+There are currently no generated `.g.dart` or `.freezed.dart` files in the repository. Running `dart run build_runner build --delete-conflicting-outputs` with the locked generator versions fails on Dart 3.13 (`Missing implementation of visitDotShorthandPropertyAccess`).
 
-```powershell
-flutter emulators
-flutter emulators --launch <emulator-id>
-```
+---
 
-## Code generation
+## Mock API & Verification Controls
 
-The app currently has no generated source files. With the locked generator versions, this command fails on Dart 3.13 with `Missing implementation of visitDotShorthandPropertyAccess`; upgrade the Riverpod/Freezed generator toolchain before using code generation:
+`MockNoticeApi` wraps a `Dio` instance with an in-process `_MockNoticeHttpAdapter` reading `assets/data/notices.json`. No real network calls or API keys are used.
 
-```powershell
- dart run build_runner build --delete-conflicting-outputs
-```
+| Endpoint | Response Shape | Behavior |
+|---|---|---|
+| `GET /notices` | `{ "server_time": "...", "notices": [...] }` | Returns all 12 notices (5s delay) |
+| `GET /notices?filter=unread` | `{ "server_time": "...", "notices": [...] }` | Returns only notices with `is_read == false` (5s delay) |
+| `POST /notices/{id}/read` | `{ "id": "...", "is_read": true }` | Marks one notice read (500ms delay) |
+| `POST /notices/read-all` | `{ "updated": <count> }` | Marks all unread notices read (500ms delay) |
 
-## Mock API behavior
+### Deterministic Debug Controls
+In debug builds (`kDebugMode`), **long-press the `Notice 101` app-bar title** to open the assessment verification dialog:
+- **Fail next load once** — triggers a one-shot `LoadFailure` on the next fetch, then resets automatically.
+- **Fail next save once** — triggers a one-shot `SaveFailure` on the next mark-read / mark-all / swipe action, then resets automatically.
+- **Reload with 5-second delay** — reloads the list so loading skeletons can be inspected.
+- **Show empty state** — displays the general empty state deterministically.
 
-Mock data loads from `assets/data/notices.json`.
+---
 
-- `GET /notices`: all notices
-- `GET /notices?filter=unread`: unread notices only
-- `POST /notices/{id}/read`: mark one notice read
-- `POST /notices/read-all`: mark all notices read
+## Optimistic Updates & Persistence
 
-The API uses in-memory read-state overrides. The repository overlays locally persisted read/unread overrides onto bundled mock data after startup.
+### Optimistic Rollback Flow
+- **Mark One Read**: Snapshots the notice's previous `isRead` flag, updates the UI and unread badge immediately, calls the repository, persists locally **only on success**, and restores the prior flag + shows a Retry Snackbar on failure.
+- **Mark All Read**: Snapshots all notice flags, marks every notice read immediately (count drops to `0`), calls the repository, persists **only on success**, and restores the exact snapshot + shows a Retry Snackbar on failure.
 
-Every mock request uses a 5-second delay in the app so loading skeletons are visible on both initial load and refresh. Tests use `Duration.zero` or a 50 ms delay.
+### Local Persistence
+`SharedPreferencesReadStateStorage` stores a JSON map of `{ "<noticeId>": <bool> }` under the `notice101_read_ids` key (with backward compatibility for legacy JSON string arrays).
+- On first repository access, persisted overrides are merged onto the bundled JSON fixture.
+- Failed saves never write to `SharedPreferences`.
+- Missing, malformed, or obsolete entries are safely ignored.
 
-## Deterministic verification controls
+---
 
-Long-press the `Notice 101` app-bar title to open the hidden assessment debug dialog.
+## Localization & Theming
 
-Available controls:
+- **Languages**: Tap the translate icon (`Icons.translate`) in the app bar to switch between **English (`en`)** and **Bangla (`bn`)**. UI labels load from `assets/translations/en.json` and `assets/translations/bn.json`, while notice titles and bodies switch between `title_en`/`title_bn` and `body_en`/`body_bn`.
+- **Themes**: Tap the theme icon in the app bar to toggle between **Light** and **Dark** modes. All colours and spacing are centralized in `lib/app/theme/`.
 
-- Fail next load once
-- Fail next save once
-- Reload with 5-second delay
-- Show empty state
+---
 
-Failure flags are consumed exactly once and reset automatically.
+## Testing & Quality Checks
 
-The app does not use real network connectivity for mock API requests. The offline test is therefore the same deterministic in-process failure path unless a real Dio/network adapter is later added. Airplane mode is not claimed to have triggered an error unless the app actually verifies that behavior.
+The test suite contains **77 automated tests** across all layers:
 
-## Persistence
+| Test File | Scope |
+|---|---|
+| `test/core/storage/shared_preferences_read_state_storage_test.dart` | Read/unread persistence, legacy format, corrupt JSON handling |
+| `test/features/notices/data/datasources/mock_notice_api_test.dart` | 12-notice schema validation, unread filter, one-shot failures, delays |
+| `test/features/notices/data/repositories/notice_repository_impl_test.dart` | Storage merge, save-only-on-success persistence, failure mapping |
+| `test/features/notices/domain/entities/notice_test.dart` | Immutability, equality, `copyWith`, locale field selection |
+| `test/features/notices/domain/entities/notice_dto_test.dart` | JSON decoding and domain mapping |
+| `test/features/notices/presentation/controllers/notice_controller_test.dart` | Load/refresh, filters, optimistic mark-one/mark-all, rollback, retry, swipe undo, locking |
+| `test/features/notices/presentation/pages/notices_page_test.dart` | Skeletons, tap-to-expand, filters, empty/error states, rollback Snackbar, Bangla & dark mode |
 
-Read-state overrides are stored in `SharedPreferences` under `notice101_read_ids` as a JSON object mapping notice IDs to booleans. Legacy JSON arrays of read IDs are still accepted.
+---
 
-- On first repository load, persisted overrides are overlaid onto the mock-notice defaults.
-- Mark-one persists only after the mock save succeeds.
-- Mark-all persists all notice IDs only after the mock save succeeds.
-- Swipe-to-unread persists `false` overrides, including for notices that start read in the fixture.
-- Failed saves do not persist optimistic changes.
-- Corrupt, missing, unknown, or obsolete stored values are ignored safely.
+## Verification Evidence
 
-## Language and theme
+Live captures from the Android emulator (`emulator-5554`) and audit logs are stored under `docs/`:
 
-- Tap the translate icon in the app bar to choose English or Bangla.
-- Tap the theme icon to switch between light and dark modes.
-- Notice titles and bodies switch fields using `title_en/title_bn` and `body_en/body_bn`.
-- Visible categories and UI labels come from `assets/translations/en.json` and `assets/translations/bn.json`.
+- **Audit & Verification Reports**: [docs/VERIFICATION.md](docs/VERIFICATION.md) · [docs/FINAL_AUDIT.md](docs/FINAL_AUDIT.md)
+- **Screen Recording**: [docs/recording/notice-101-demo.mp4](docs/recording/notice-101-demo.mp4)
+- **Screenshots**:
+  - [01-notices.png](docs/screenshots/01-notices.png) — Notices list & unread badge
+  - [02-notice-expanded.png](docs/screenshots/02-notice-expanded.png) — In-place expansion & immediate count update
+  - [03-save-failed-rollback.png](docs/screenshots/03-save-failed-rollback.png) — Optimistic rollback & Retry Snackbar
+  - [04-loading.png](docs/screenshots/04-loading.png) — Skeleton loading state (5s delay)
+  - [05-empty.png](docs/screenshots/05-empty.png) — General empty state
+  - [06-error.png](docs/screenshots/06-error.png) — Load error state with Retry
+  - [07-unread-empty.png](docs/screenshots/07-unread-empty.png) — `"You're all caught up"` unread-empty state
+  - [08-bangla.png](docs/screenshots/08-bangla.png) — Bangla localization
+  - [09-dark-mode.png](docs/screenshots/09-dark-mode.png) — Dark theme
 
-## Optimistic actions and rollback
+---
 
-### Mark one read
+## Key Decisions, Scope & Limitations
 
-1. Ignore if already read or saving.
-2. Snapshot previous read state.
-3. Mark the notice read immediately and decrease the unread count.
-4. Send the mock save.
-5. Persist only after success.
-6. On failure, restore the snapshot and show Snackbar with Retry.
+### Key Decisions
+- **In-Process Dio Adapter**: `MockNoticeApi` uses a custom `Dio` `HttpClientAdapter` so all 4 REST endpoints and JSON contracts are exercised without external network dependencies.
+- **Composition Root**: Moving concrete data/storage providers to `lib/app/providers.dart` keeps `features/notices/presentation/` completely decoupled from `data/`.
+- **Separate Read/Write Delays**: Loads use a 5-second delay to make skeleton placeholders verifiable, while saves use a 500 ms delay so optimistic interactions and double-tap guards remain responsive.
 
-### Mark all read
+### Deliberately Cut Scope
+- **Real Backend & Connectivity Transport**: The assessment requires mock data only; no real server or API keys exist.
+- **Persisted Theme & Locale Preferences**: Theme and language reset to defaults on cold restart (read flags are persisted).
 
-1. Ignore if mark-all is running or no unread notices remain.
-2. Snapshot all read flags.
-3. Mark every notice read immediately.
-4. Send the mock save.
-5. Persist only after success.
-6. On failure, restore the exact snapshot and show Snackbar with Retry.
+### Known Limitations
+- **Code Generation**: The locked `riverpod_generator` / `freezed` toolchain crashes on Dart `3.13.7` (`visitDotShorthandPropertyAccess`), so providers and immutable entities/state are hand-written.
+- **Offline Testing**: Because the mock API runs in-process via `HttpClientAdapter`, toggling airplane mode does not interrupt requests; the deterministic debug failure switch is used to verify error and rollback states.
 
-## Testing
+### Future Improvements
+- Upgrade `riverpod_generator` and `freezed` to Dart 3.13-compatible versions and migrate hand-written models/providers to codegen.
+- Persist selected theme mode and locale in `SharedPreferences`.
+- Make the attachment chip launch external URLs via `url_launcher`.
+- Add CI workflow checks for `dart format`, `flutter analyze`, `flutter test`, and `flutter build apk --debug`.
 
-Run:
+---
 
-```powershell
-flutter test
-flutter analyze
-```
+## AI Usage Disclosure
 
-Current automated suite: 69 tests covering storage, data, repository, domain, and controller behavior.
-
-Important tested behaviors include:
-
-- 12 valid mock notices
-- Unread filtering
-- One-shot load/save failures
-- Load/refresh/filter/expand transitions
-- Optimistic mark-one success/failure/rollback
-- Optimistic mark-all success/failure/rollback
-- Retry correctness
-- Duplicate-action protection
-- Persistence merge and failed-save non-persistence
-- Persisted unread overrides and legacy preference migration
-- Cross-action save locking, swipe undo, and retry after undo failure
-
-## Verification evidence
-
-See `docs/VERIFICATION.md` for commands, runtime checks, and known limitations. The following evidence was captured live from the Android emulator:
-
-- `docs/screenshots/01-notices.png`
-- `docs/screenshots/02-notice-expanded.png`
-- `docs/screenshots/03-save-failed-rollback.png`
-- `docs/screenshots/04-loading.png`
-- `docs/screenshots/05-empty.png`
-- `docs/screenshots/06-error.png`
-- `docs/screenshots/07-unread-empty.png`
-- `docs/screenshots/08-bangla.png`
-- `docs/screenshots/09-dark-mode.png`
-- `docs/recording/notice-101-demo.mp4`
-
-## Known environment limitations
-
-- The Android debug APK and Windows desktop debug build both pass. The APK was installed directly with `adb` and launched on the Android emulator.
-- The locked Riverpod generator/analyzer combination is incompatible with Dart 3.13 (`Missing implementation of visitDotShorthandPropertyAccess`), so application code still uses classic Riverpod providers and a hand-written immutable entity.
-- Mock API failures are deterministic in-process failures; airplane mode does not affect the fake, so real offline behavior is not verified.
-
-## Deliberately cut scope
-
-- No real network server or connectivity-aware transport; the brief permits a local fake API.
-- Persistent theme and locale preferences.
-
-## Future improvements
-
-- Add integration/widget tests with controlled ProviderScope overrides
-- Upgrade the code-generation toolchain and use Freezed/Riverpod annotations in application code
-- Add semantic-level empty/loading/error tests
-- Add CI commands for analyzer/tests/debug APK
-- Move verification controls behind `kDebugMode`
-- Add persisted theme and locale preferences
-
-## AI usage disclosure
-
-All prompts sent while building this project are preserved in order at `docs/AI_PROMPTS.md`.
+All prompts used during the development of this project are recorded chronologically in [docs/AI_PROMPTS.md](docs/AI_PROMPTS.md).

@@ -4,9 +4,9 @@
       "id": "n_001",
       "category": "classes",
       "title_en": "Class rescheduled",
-      "title_bn": "ক্লাস সময় পরিবর্তিত",
+      "title_bn": "ক্লাসের সময় পরিবর্তন",
       "body_en": "Tomorrow's Math class moves from 4 PM to 5 PM.",
-      "body_bn": "আগামীর গণিত ক্লাস ৪টার বদলে ৫টায় হবে।",
+      "body_bn": "আগামীকালের গণিত ক্লাস বিকাল ৪টার বদলে ৫টায় হবে।",
       "published_at": "09:45:00",
       "is_read": false,
       "link": "https://example.com/class-reschedule"
@@ -38,7 +38,7 @@
       "title_en": "App update available",
       "title_bn": "অ্যাপের নতুন সংস্করণ এসেছে",
       "body_en": "Update the app to get the latest fixes and features.",
-      "body_bn": "নতুন সমাধান এবং ফিচার পেতে অ্যাপ আপডেট করুন।",
+      "body_bn": "সর্বশেষ ফিক্স ও ফিচার পেতে অ্যাপ আপডেট করুন।",
       "published_at": "17:30:00",
       "is_read": true
     },
@@ -46,9 +46,9 @@
       "id": "n_005",
       "category": "classes",
       "title_en": "Live class recording available",
-      "title_bn": "লাইভ ক্লাস রেকর্ডিং পাওয়া যাবে",
+      "title_bn": "লাইভ ক্লাসের রেকর্ডিং পাওয়া যাচ্ছে",
       "body_en": "Yesterday's English class recording is now available.",
-      "body_bn": "গতকালের ইংরেজি ক্লাস রেকর্ডিং এখন পাওয়া যাবে।",
+      "body_bn": "গতকালের ইংরেজি ক্লাসের রেকর্ডিং এখন পাওয়া যাচ্ছে।",
       "published_at": "19:00:00",
       "is_read": true
     },
@@ -58,7 +58,7 @@
       "title_en": "Final exam schedule",
       "title_bn": "ফাইনাল পরীক্ষার রুটিন",
       "body_en": "Final exams begin on May 15. Check the notice board for room assignments.",
-      "body_bn": "ফাইনাল পরীক্ষা ১৫ মে থেকে শুরু হবে। কক্ষ বंटনের জন্য নোটিস বোর্ড দেখুন।",
+      "body_bn": "ফাইনাল পরীক্ষা ১৫ মে থেকে শুরু হবে। কক্ষ বণ্টনের জন্য নোটিস বোর্ড দেখুন।",
       "published_at": "10:15:00",
       "is_read": false
     },
@@ -88,7 +88,7 @@
       "title_en": "Result published",
       "title_bn": "ফলপ্রকাশ",
       "body_en": "Mid-term results are now available on the student portal.",
-      "body_bn": "মধ্যপരীক্ষার ফলাফল এখন শিক্ষার্থী পোর্টালে উপলব্ধ।",
+      "body_bn": "মধ্যপরীক্ষার ফলাফল এখন শিক্ষার্থী পোর্টালে উপলব্ধ।",
       "published_at": "20:00:00",
       "is_read": false
     },

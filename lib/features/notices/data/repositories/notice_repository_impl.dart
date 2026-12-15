@@ -45,6 +45,7 @@ class NoticeRepositoryImpl implements NoticeRepository {
 
   @override
   Future<NoticeResult<void>> markNoticeRead(String noticeId) async {
+    await _mergeStorageOnce();
     try {
       await api.markRead(noticeId);
       await storage.markRead(noticeId);
@@ -58,6 +59,7 @@ class NoticeRepositoryImpl implements NoticeRepository {
 
   @override
   Future<NoticeResult<void>> markNoticeUnread(String noticeId) async {
+    await _mergeStorageOnce();
     try {
       await api.markUnread(noticeId);
       await storage.markUnread(noticeId);
@@ -71,10 +73,15 @@ class NoticeRepositoryImpl implements NoticeRepository {
 
   @override
   Future<NoticeResult<void>> markAllNoticesRead() async {
+    await _mergeStorageOnce();
     try {
       await api.markAllRead();
-      // Persist all notice IDs as read after successful mark-all.
-      await storage.saveReadFlags({for (final id in api.noticeIds) id: true});
+      // Merge all notice IDs as read into existing persisted flags.
+      final existing = await storage.getReadFlags();
+      for (final id in api.noticeIds) {
+        existing[id] = true;
+      }
+      await storage.saveReadFlags(existing);
       return const NoticeSuccess(null);
     } on SaveApiException {
       return const NoticeError(SaveFailure());

@@ -14,6 +14,7 @@ final ThemeData lightTheme = ThemeData(
     surface: AppColors.cardSurface,
     onPrimary: Colors.white,
     onSurface: AppColors.darkText,
+    onSurfaceVariant: AppColors.subtitle,
   ),
   scaffoldBackgroundColor: AppColors.paleCyanLight,
   cardTheme: const CardThemeData(
@@ -95,7 +96,8 @@ final ThemeData darkTheme = ThemeData(
     error: AppColors.errorDark,
     surface: AppColors.cardSurfaceDark,
     onPrimary: AppColors.darkText,
-    onSurface: Color(0xFFE0E0E0),
+    onSurface: AppColors.textDarkMode,
+    onSurfaceVariant: AppColors.subtitleDarkMode,
   ),
   scaffoldBackgroundColor: AppColors.scaffoldDark,
   cardTheme: const CardThemeData(
@@ -148,19 +150,19 @@ final ThemeData darkTheme = ThemeData(
   ),
   textTheme: const TextTheme(
     displayLarge: TextStyle(
-      color: Color(0xFFE0E0E0),
+      color: AppColors.textDarkMode,
       fontWeight: FontWeight.bold,
       fontSize: 24,
     ),
     titleLarge: TextStyle(
-      color: Color(0xFFE0E0E0),
+      color: AppColors.textDarkMode,
       fontWeight: FontWeight.w600,
       fontSize: 18,
     ),
-    bodyLarge: TextStyle(color: Color(0xFFE0E0E0), fontSize: 16),
-    bodyMedium: TextStyle(color: Color(0xFFE0E0E0), fontSize: 14),
+    bodyLarge: TextStyle(color: AppColors.textDarkMode, fontSize: 16),
+    bodyMedium: TextStyle(color: AppColors.subtitleDarkMode, fontSize: 14),
     labelLarge: TextStyle(
-      color: Color(0xFFE0E0E0),
+      color: AppColors.textDarkMode,
       fontWeight: FontWeight.w500,
       fontSize: 14,
     ),

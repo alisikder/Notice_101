@@ -4,8 +4,8 @@
 
 - Flutter stable 3.47.8 / Dart 3.13.7.
 - `flutter analyze`: passed with no issues.
-- `flutter test`: passed, 69 tests.
-- `dart format --output=none --set-exit-if-changed lib test`: passed.
+- `flutter test`: passed, 77 tests (69 unit tests + 8 widget tests).
+- `dart format --output=none --set-exit-if-changed .`: passed.
 - `flutter build apk --debug`: passed; output is `build/app/outputs/flutter-apk/app-debug.apk`.
 - `flutter build windows --debug`: passed; output is `build/windows/x64/runner/Debug/notice101.exe`.
 - Android debug APK installed directly with `adb` and launched on `emulator-5554` (Android 17 / API 37).

@@ -1,7 +1,9 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:notice101/app/app.dart';
+import 'package:notice101/app/providers.dart';
 import 'package:notice101/app/theme/app_spacing.dart';
 import 'package:notice101/features/notices/presentation/controllers/notice_controller.dart';
 import 'package:notice101/features/notices/presentation/providers/notice_providers.dart';
@@ -55,20 +57,21 @@ class _NoticesPageState extends ConsumerState<NoticesPage> {
     return Scaffold(
       appBar: AppBar(
         title: GestureDetector(
-          onLongPress: () => _showDebugDialog(context, ref),
+          onLongPress: kDebugMode ? () => _showDebugDialog(context, ref) : null,
           child: Text(context.tr('app_title')),
         ),
         centerTitle: false,
         actions: [
           // Mark all read — disabled while any read-state save is in flight.
-          IconButton(
-            icon: const Icon(Icons.mark_email_read),
-            tooltip: context.tr('mark_all_read'),
+          TextButton(
             onPressed: state.isAnySaving || state.unreadCount == 0
                 ? null
                 : () => notifier.markAllNoticesRead(),
+            child: Text(
+              context.tr('mark_all_read'),
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-          const SizedBox(width: AppSpacing.xs),
           // Language switch.
           IconButton(
             icon: const Icon(Icons.translate),

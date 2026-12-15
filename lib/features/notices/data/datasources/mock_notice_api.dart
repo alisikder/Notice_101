@@ -1,33 +1,45 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:notice101/core/debug/debug_failure_controller.dart';
 import 'package:notice101/features/notices/data/models/notice_dto.dart';
 
-/// Deterministic mock notice API backed by a local JSON asset.
+/// Deterministic mock notice API backed by Dio's [HttpClientAdapter] and a
+/// local JSON asset (`assets/data/notices.json`).
 ///
-/// Reads [assets/data/notices.json], keeps read flags in memory, applies a
-/// configurable delay, and exposes one-shot failure controls for assessment
-/// verification of error states and rollback behaviour.
+/// Supports the four assessment endpoints:
+/// - `GET /notices` -> `{ server_time, notices }`
+/// - `GET /notices?filter=unread` -> `{ server_time, notices }`
+/// - `POST /notices/{id}/read` -> `{ id, is_read: true }`
+/// - `POST /notices/read-all` -> `{ updated }`
 class MockNoticeApi {
   MockNoticeApi({
     this.delay = const Duration(seconds: 0),
+    Duration? saveDelay,
     required this.failureController,
-  });
+    Dio? dio,
+  }) : saveDelay = saveDelay ?? delay,
+       _dio = dio ?? Dio() {
+    _dio.httpClientAdapter = _MockNoticeHttpAdapter(this);
+  }
 
-  /// Simulated network delay. Set to 5 seconds for loading-state verification.
+  /// Simulated network delay for reads. Set to 5 seconds for loading-state verification.
   final Duration delay;
+
+  /// Simulated network delay for writes. Defaults to [delay].
+  final Duration saveDelay;
 
   /// One-shot failure controls (load and save).
   final DebugFailureController failureController;
 
+  final Dio _dio;
   List<NoticeDto> _notices = [];
   final Map<String, bool> _readFlags = {};
-
   bool _isInitialized = false;
 
-  /// Load notices from the JSON asset and mark unread ones.
+  /// Load notices from the JSON asset once.
   Future<void> _ensureInitialized() async {
     if (_isInitialized) return;
     final jsonString = await rootBundle.loadString('assets/data/notices.json');
@@ -39,70 +51,75 @@ class MockNoticeApi {
     _isInitialized = true;
   }
 
-  /// All notices (with current in-memory read flags applied).
+  /// `GET /notices` — all notices with current in-memory read flags applied.
   Future<List<NoticeDto>> fetchAll() async {
-    if (failureController.consumeFailNextLoad()) {
-      throw const LoadApiException('Simulated load failure');
-    }
-    await _ensureInitialized();
-    await Future.delayed(delay);
-    return _applyReadFlags(_notices);
+    return _perform(() async {
+      final response = await _dio.get<Map<String, dynamic>>('/notices');
+      final list = response.data?['notices'] as List<dynamic>? ?? const [];
+      return list
+          .map((e) => NoticeDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+    });
   }
 
-  /// Only unread notices (is_read == false).
+  /// `GET /notices?filter=unread` — only unread notices (`is_read == false`).
   Future<List<NoticeDto>> fetchUnread() async {
-    if (failureController.consumeFailNextLoad()) {
-      throw const LoadApiException('Simulated load failure');
-    }
-    await _ensureInitialized();
-    await Future.delayed(delay);
-    return _applyReadFlags(_notices).where((dto) => !dto.isRead).toList();
+    return _perform(() async {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/notices',
+        queryParameters: const {'filter': 'unread'},
+      );
+      final list = response.data?['notices'] as List<dynamic>? ?? const [];
+      return list
+          .map((e) => NoticeDto.fromJson(e as Map<String, dynamic>))
+          .toList();
+    });
   }
 
-  /// Mark a single notice as read. Fails once if failNextSave is enabled.
+  /// `POST /notices/{id}/read` — mark a single notice as read.
   Future<NoticeDto> markRead(String id) async {
-    await _ensureInitialized();
-    if (failureController.consumeFailNextSave()) {
-      throw const SaveApiException('Simulated save failure');
-    }
-    await Future.delayed(delay);
-    final index = _notices.indexWhere((dto) => dto.id == id);
-    if (index == -1) {
-      throw NotFoundApiException('Notice not found: $id');
-    }
-    _readFlags[id] = true;
-    return _notices[index].copyWith(isRead: true);
+    return _perform(() async {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/notices/$id/read',
+      );
+      final isRead = response.data?['is_read'] as bool? ?? true;
+      final index = _notices.indexWhere((dto) => dto.id == id);
+      return _notices[index].copyWith(isRead: isRead);
+    });
   }
 
-  /// Mark all notices as read. Fails once if failNextSave is enabled.
+  /// `POST /notices/read-all` — mark all unread notices as read.
   Future<int> markAllRead() async {
-    await _ensureInitialized();
-    if (failureController.consumeFailNextSave()) {
-      throw const SaveApiException('Simulated save failure');
-    }
-    await Future.delayed(delay);
-    final previouslyUnread = _applyReadFlags(_notices)
-        .where((dto) => !dto.isRead)
-        .toList();
-    for (final dto in previouslyUnread) {
-      _readFlags[dto.id] = true;
-    }
-    return previouslyUnread.length;
+    return _perform(() async {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/notices/read-all',
+      );
+      return response.data?['updated'] as int? ?? 0;
+    });
   }
 
-  /// Mark a single notice as unread. Fails once if failNextSave is enabled.
+  /// `POST /notices/{id}/unread` — mark a single notice as unread (swipe/undo).
   Future<NoticeDto> markUnread(String id) async {
-    await _ensureInitialized();
-    if (failureController.consumeFailNextSave()) {
-      throw const SaveApiException('Simulated save failure');
+    return _perform(() async {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/notices/$id/unread',
+      );
+      final isRead = response.data?['is_read'] as bool? ?? false;
+      final index = _notices.indexWhere((dto) => dto.id == id);
+      return _notices[index].copyWith(isRead: isRead);
+    });
+  }
+
+  Future<T> _perform<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on DioException catch (e) {
+      final inner = e.error;
+      if (inner is LoadApiException) throw inner;
+      if (inner is SaveApiException) throw inner;
+      if (inner is NotFoundApiException) throw inner;
+      rethrow;
     }
-    await Future.delayed(delay);
-    final index = _notices.indexWhere((dto) => dto.id == id);
-    if (index == -1) {
-      throw NotFoundApiException('Notice not found: $id');
-    }
-    _readFlags[id] = false;
-    return _notices[index].copyWith(isRead: false);
   }
 
   /// Apply in-memory read overrides to DTOs.
@@ -130,6 +147,109 @@ class MockNoticeApi {
 
   List<String> get noticeIds =>
       List.unmodifiable(_notices.map((dto) => dto.id));
+}
+
+class _MockNoticeHttpAdapter implements HttpClientAdapter {
+  _MockNoticeHttpAdapter(this._api);
+
+  final MockNoticeApi _api;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final path = options.path;
+    final method = options.method.toUpperCase();
+
+    if (method == 'GET' && path == '/notices') {
+      if (_api.failureController.consumeFailNextLoad()) {
+        throw DioException(
+          requestOptions: options,
+          error: const LoadApiException('Simulated load failure'),
+        );
+      }
+      await _api._ensureInitialized();
+      await Future.delayed(_api.delay);
+      final unreadOnly = options.queryParameters['filter'] == 'unread';
+      final items = _api._applyReadFlags(_api._notices);
+      final filtered = unreadOnly
+          ? items.where((dto) => !dto.isRead).toList()
+          : items;
+      return _jsonResponse({
+        'server_time': DateTime.now().toIso8601String(),
+        'notices': filtered.map((dto) => dto.toJson()).toList(),
+      });
+    }
+
+    if (method == 'POST' && path == '/notices/read-all') {
+      await _api._ensureInitialized();
+      if (_api.failureController.consumeFailNextSave()) {
+        throw DioException(
+          requestOptions: options,
+          error: const SaveApiException('Simulated save failure'),
+        );
+      }
+      await Future.delayed(_api.saveDelay);
+      final previouslyUnread = _api
+          ._applyReadFlags(_api._notices)
+          .where((dto) => !dto.isRead)
+          .toList();
+      for (final dto in previouslyUnread) {
+        _api._readFlags[dto.id] = true;
+      }
+      return _jsonResponse({'updated': previouslyUnread.length});
+    }
+
+    if (method == 'POST' && path.startsWith('/notices/')) {
+      final segments = path.split('/').where((s) => s.isNotEmpty).toList();
+      if (segments.length == 3 &&
+          segments[0] == 'notices' &&
+          (segments[2] == 'read' || segments[2] == 'unread')) {
+        final id = segments[1];
+        final markAsRead = segments[2] == 'read';
+        await _api._ensureInitialized();
+        if (_api.failureController.consumeFailNextSave()) {
+          throw DioException(
+            requestOptions: options,
+            error: const SaveApiException('Simulated save failure'),
+          );
+        }
+        await Future.delayed(_api.saveDelay);
+        final index = _api._notices.indexWhere((dto) => dto.id == id);
+        if (index == -1) {
+          throw DioException(
+            requestOptions: options,
+            error: NotFoundApiException('Notice not found: $id'),
+          );
+        }
+        _api._readFlags[id] = markAsRead;
+        return _jsonResponse({'id': id, 'is_read': markAsRead});
+      }
+    }
+
+    return ResponseBody.fromString(
+      jsonEncode({'error': 'Not found'}),
+      404,
+      headers: const {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  ResponseBody _jsonResponse(Map<String, dynamic> body) {
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: const {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 /// Thrown when a simulated load failure occurs.

@@ -5,7 +5,7 @@
 | Area | Result |
 |---|---|
 | Flutter analyzer | PASS — no issues |
-| Automated tests | PASS — 69 tests |
+| Automated tests | PASS — 77 tests (69 unit + 8 widget) |
 | Dart formatting check | PASS |
 | Android debug APK | PASS — built and launched on the Android emulator |
 | Windows desktop debug build | PASS |

@@ -48,7 +48,6 @@ class NoticeFilters extends StatelessWidget {
           selected: allSelected,
           onSelected: (_) => onFilterChanged(NoticeFilter.all),
         ),
-        const SizedBox(width: AppSpacing.sm),
         FilterChip(
           label: Text(
             context.tr('filter_unread'),
